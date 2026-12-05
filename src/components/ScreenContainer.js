@@ -1,28 +1,39 @@
 import { useMemo } from 'react';
-import { Platform, StatusBar as NativeStatusBar, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 
+const DEFAULT_EDGES = ['top', 'right', 'bottom', 'left'];
+
 /**
- * Reusable full-screen container that applies the primary background color
- * and platform-appropriate top spacing.
+ * Reusable screen wrapper providing consistent dark background,
+ * safe area insets across iOS/Android, and standard horizontal padding.
  */
-export function ScreenContainer({ children, style }) {
+export function ScreenContainer({
+  children,
+  edges = DEFAULT_EDGES,
+  padded = true,
+  style,
+}) {
   const { colors, spacing } = useTheme();
 
   const containerStyle = useMemo(
     () => [
       styles.base,
       {
-        backgroundColor: colors.primaryBackground,
-        paddingTop: Platform.OS === 'android' ? (NativeStatusBar.currentHeight || 0) : spacing.lg,
-        paddingHorizontal: spacing.lg,
+        backgroundColor: colors.background,
+        paddingHorizontal: padded ? spacing.lg : 0,
       },
       style,
     ],
-    [colors.primaryBackground, spacing.lg, style]
+    [colors.background, padded, spacing.lg, style]
   );
 
-  return <View style={containerStyle}>{children}</View>;
+  return (
+    <SafeAreaView edges={edges} style={containerStyle}>
+      {children}
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({

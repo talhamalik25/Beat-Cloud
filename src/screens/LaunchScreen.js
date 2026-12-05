@@ -1,110 +1,154 @@
-import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { ScreenContainer } from '../components/ScreenContainer';
-import { SurfaceCard } from '../components/SurfaceCard';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppButton, AppCard, AppIconButton, ScreenContainer } from '../components';
 import { useTheme } from '../theme';
 
 /**
- * Minimal bootstrap screen verifying the BeatCloud black-and-orange foundation.
+ * Foundation screen demonstrating the centralized BeatCloud design tokens
+ * and reusable UI primitives without introducing feature screens.
  */
 export function LaunchScreen() {
-  const { colors, spacing, typography } = useTheme();
+  const { colors, radius, spacing, typography } = useTheme();
+  const [iconActive, setIconActive] = useState(true);
+  const [isLoadingDemo, setIsLoadingDemo] = useState(false);
 
-  const dynamicStyles = useMemo(
+  const tokenStyles = useMemo(
     () => ({
+      scrollContent: {
+        paddingVertical: spacing.xl,
+        gap: spacing.xl,
+      },
+      header: {
+        gap: spacing.xs,
+      },
       badge: {
-        backgroundColor: colors.secondaryBackground,
-        borderColor: colors.primaryAccent,
-      },
-      accentBar: {
-        backgroundColor: colors.primaryAccent,
-      },
-      accentHighlight: {
-        backgroundColor: colors.secondaryAccent,
-      },
-      cardBorder: {
-        borderColor: colors.primaryAccent,
-      },
-      spacingBottomSm: {
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: colors.surface,
+        borderColor: colors.primaryOrange,
+        borderRadius: radius.full,
+        paddingVertical: spacing.xs,
+        paddingHorizontal: spacing.md,
         marginBottom: spacing.sm,
       },
-      spacingBottomMd: {
-        marginBottom: spacing.md,
+      badgeDot: {
+        width: spacing.sm,
+        height: spacing.sm,
+        borderRadius: radius.full,
+        backgroundColor: colors.primaryOrange,
+        marginRight: spacing.sm,
       },
-      spacingBottomLg: {
-        marginBottom: spacing.lg,
+      badgeLabel: {
+        color: colors.primaryOrange,
+      },
+      cardContent: {
+        gap: spacing.md,
+      },
+      row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+      },
+      buttonGroup: {
+        gap: spacing.sm,
+      },
+      statusRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+      },
+      statusDotSuccess: {
+        width: spacing.sm,
+        height: spacing.sm,
+        borderRadius: radius.full,
+        backgroundColor: colors.success,
       },
     }),
-    [colors, spacing]
+    [colors, radius, spacing]
   );
 
+  const handleToggleLoading = () => {
+    setIsLoadingDemo((prev) => !prev);
+  };
+
   return (
-    <ScreenContainer style={styles.container}>
-      <View style={styles.content}>
-        <View style={[styles.badge, dynamicStyles.badge, dynamicStyles.spacingBottomMd]}>
-          <View style={[styles.badgeDot, dynamicStyles.accentBar]} />
-          <Text style={typography.label}>Initialized</Text>
+    <ScreenContainer>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, tokenStyles.scrollContent]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={tokenStyles.header}>
+          <View style={[styles.badge, tokenStyles.badge]}>
+            <View style={tokenStyles.badgeDot} />
+            <Text style={[typography.label, tokenStyles.badgeLabel]}>Design Foundation</Text>
+          </View>
+          <Text style={typography.largeHeading}>BeatCloud</Text>
+          <Text style={typography.secondary}>
+            Centralized black-and-orange design system and reusable primitives.
+          </Text>
         </View>
 
-        <Text style={[typography.title, dynamicStyles.spacingBottomSm]}>BeatCloud</Text>
-        <Text style={[typography.subtitle, styles.centeredText, dynamicStyles.spacingBottomLg]}>
-          Cross-platform music streaming foundation
-        </Text>
-
-        <SurfaceCard style={[styles.card, dynamicStyles.cardBorder]}>
-          <View style={[styles.accentStrip, dynamicStyles.spacingBottomMd]}>
-            <View style={[styles.accentSegmentPrimary, dynamicStyles.accentBar]} />
-            <View style={[styles.accentSegmentSecondary, dynamicStyles.accentHighlight]} />
-          </View>
+        <AppCard bordered style={tokenStyles.cardContent}>
+          <Text style={typography.sectionHeading}>Typography & Surfaces</Text>
           <Text style={typography.body}>
-            Project configured for Android and iOS using Expo and JavaScript.
+            Consistent dark surfaces, typography hierarchy, and spacing tokens ready for Android
+            and iOS feature modules.
           </Text>
-        </SurfaceCard>
-      </View>
+          <View style={tokenStyles.statusRow}>
+            <View style={tokenStyles.statusDotSuccess} />
+            <Text style={typography.secondary}>Safe area and dark status bar active</Text>
+          </View>
+        </AppCard>
+
+        <AppCard bordered elevated style={tokenStyles.cardContent}>
+          <Text style={typography.sectionHeading}>Interactive Primitives</Text>
+
+          <View style={tokenStyles.buttonGroup}>
+            <AppButton
+              title={isLoadingDemo ? 'Loading...' : 'Toggle Loading State'}
+              variant="primary"
+              loading={isLoadingDemo}
+              onPress={handleToggleLoading}
+            />
+            <AppButton
+              title={isLoadingDemo ? 'Reset Button State' : 'Secondary Action'}
+              variant="secondary"
+              onPress={handleToggleLoading}
+            />
+            <AppButton title="Disabled Action" variant="primary" disabled />
+          </View>
+
+          <View style={tokenStyles.row}>
+            <AppIconButton
+              iconName={iconActive ? 'heart' : 'heart-outline'}
+              active={iconActive}
+              size={48}
+              accessibilityLabel="Toggle active icon state"
+              onPress={() => setIconActive((prev) => !prev)}
+            />
+            <AppIconButton
+              iconName="options-outline"
+              active={false}
+              size={40}
+              accessibilityLabel="Inactive icon sample"
+            />
+            <Text style={typography.secondary}>
+              {iconActive ? 'Icon button: active' : 'Icon button: inactive'}
+            </Text>
+          </View>
+        </AppCard>
+      </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-  content: {
-    width: '100%',
-    maxWidth: 400,
-    alignItems: 'center',
   },
   badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 999,
     borderWidth: 1,
-  },
-  badgeDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 8,
-  },
-  centeredText: {
-    textAlign: 'center',
-  },
-  card: {
-    borderWidth: 1,
-  },
-  accentStrip: {
-    flexDirection: 'row',
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  accentSegmentPrimary: {
-    flex: 2,
-  },
-  accentSegmentSecondary: {
-    flex: 1,
   },
 });

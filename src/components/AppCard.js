@@ -3,22 +3,26 @@ import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme';
 
 /**
- * Reusable elevated surface container styled with the secondary background token.
+ * Reusable surface container with consistent background, radius, padding, and optional border.
  */
-export function SurfaceCard({ children, style }) {
+export function AppCard({ children, bordered = false, elevated = false, style }) {
   const { colors, radius, spacing } = useTheme();
 
   const cardStyle = useMemo(
     () => [
       styles.base,
       {
-        backgroundColor: colors.secondaryBackground,
+        backgroundColor: elevated ? colors.elevatedSurface : colors.surface,
         borderRadius: radius.lg,
         padding: spacing.lg,
       },
+      bordered && {
+        borderWidth: 1,
+        borderColor: colors.border,
+      },
       style,
     ],
-    [colors.secondaryBackground, radius.lg, spacing.lg, style]
+    [bordered, colors.border, colors.elevatedSurface, colors.surface, elevated, radius.lg, spacing.lg, style]
   );
 
   return <View style={cardStyle}>{children}</View>;
