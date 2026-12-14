@@ -53,8 +53,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   artwork: {
-    width: '100%',
-    aspectRatio: 1,
+    width: 122,
+    height: 122,
   },
   meta: {
     minWidth: 0,

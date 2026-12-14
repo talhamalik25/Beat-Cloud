@@ -209,7 +209,11 @@ export function HomeScreen({ navigation }) {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={[
               styles.horizontalList,
-              { paddingHorizontal: spacing.lg, gap: spacing.md },
+              {
+                paddingHorizontal: spacing.lg,
+                paddingBottom: spacing.xs,
+                gap: spacing.md,
+              },
             ]}
           >
             {TRENDING_ALBUMS.map((album) => (
@@ -218,6 +222,16 @@ export function HomeScreen({ navigation }) {
                 title={album.title}
                 subtitle={album.subtitle}
                 artworkUrl={album.artworkUrl}
+                onPress={() =>
+                  navigation.navigate('PlaylistDetails', {
+                    playlistId:
+                      album.title === 'Concrete Gold'
+                        ? 'concrete-gold'
+                        : album.title === 'Signal Fire'
+                          ? 'signal-fire'
+                          : 'late-night-focus',
+                  })
+                }
               />
             ))}
           </ScrollView>
@@ -233,7 +247,11 @@ export function HomeScreen({ navigation }) {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={[
               styles.horizontalList,
-              { paddingHorizontal: spacing.lg, gap: spacing.lg },
+              {
+                paddingHorizontal: spacing.lg,
+                paddingBottom: spacing.xs,
+                gap: spacing.lg,
+              },
             ]}
           >
             {POPULAR_ARTISTS.map((artist) => (
@@ -286,7 +304,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   horizontalList: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   section: {
     width: '100%',
