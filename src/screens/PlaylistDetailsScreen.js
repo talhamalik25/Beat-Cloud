@@ -2,6 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppIconButton, ScreenContainer } from '../components';
+import { usePlayer } from '../context/PlayerContext';
 import {
   DEFAULT_PLAYLIST_TRACKS,
   PLAYLIST_DETAILS_MAP,
@@ -15,6 +16,7 @@ const TOP_EDGES = ['top', 'left', 'right'];
  */
 export function PlaylistDetailsScreen({ navigation, route }) {
   const { colors, radius, spacing, typography } = useTheme();
+  const { selectTrack } = usePlayer();
   const playlistId = route?.params?.playlistId ?? 'after-hours-synth';
   const customPlaylist = route?.params?.playlist;
 
@@ -67,8 +69,16 @@ export function PlaylistDetailsScreen({ navigation, route }) {
 
   const handlePlay = () => {
     if (tracks.length > 0) {
-      setSelectedTrackId(tracks[0].id);
+      const firstTrack = tracks[0];
+      setSelectedTrackId(firstTrack.id);
+      selectTrack(firstTrack, tracks.slice(1), playlistData.title);
+      navigation.navigate('FullPlayer');
     }
+  };
+
+  const handleSelectTrack = (track, index) => {
+    setSelectedTrackId(track.id);
+    selectTrack(track, tracks.slice(index + 1), playlistData.title);
   };
 
   const handleToggleFavoriteTrack = (trackId) => {
@@ -228,7 +238,7 @@ export function PlaylistDetailsScreen({ navigation, route }) {
 
         {/* Song List */}
         <View style={{ gap: spacing.sm }}>
-          {tracks.map((track) => {
+          {tracks.map((track, index) => {
             const isActive = selectedTrackId === track.id;
             const isFavorited = Boolean(favoriteTrackIds[track.id]);
 
@@ -248,7 +258,7 @@ export function PlaylistDetailsScreen({ navigation, route }) {
                 ]}
               >
                 <Pressable
-                  onPress={() => setSelectedTrackId(track.id)}
+                  onPress={() => handleSelectTrack(track, index)}
                   accessibilityRole="button"
                   accessibilityLabel={`${track.title} by ${track.artist}, ${track.duration}`}
                   style={({ pressed }) => [

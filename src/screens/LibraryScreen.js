@@ -302,7 +302,9 @@ export function LibraryScreen({ navigation }) {
                 compact
                 onPress={() => {
                   if (item.type === 'artist') {
-                    navigation.navigate('Home', { selectedArtist: item.title });
+                    navigation.navigate('ArtistProfile', {
+                      artistName: item.title,
+                    });
                   } else {
                     openPlaylistDetails(item);
                   }

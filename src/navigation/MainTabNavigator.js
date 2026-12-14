@@ -1,9 +1,13 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
+  ArtistProfileScreen,
+  FullMusicPlayerScreen,
+  GlobalRankingsScreen,
   HomeScreen,
   LibraryScreen,
   PlaylistDetailsScreen,
   ProfileScreen,
+  QueueScreen,
   SearchScreen,
 } from '../screens';
 import { BottomTabBar } from './BottomTabBar';
@@ -12,7 +16,7 @@ const Tab = createBottomTabNavigator();
 
 /**
  * Primary 4-tab bottom navigator (Home, Search, Library, Profile)
- * with contextual PlaylistDetails route.
+ * with contextual detail, player, queue, artist, and rankings routes.
  */
 export function MainTabNavigator() {
   return (
@@ -29,6 +33,10 @@ export function MainTabNavigator() {
       <Tab.Screen name="Library" component={LibraryScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
       <Tab.Screen name="PlaylistDetails" component={PlaylistDetailsScreen} />
+      <Tab.Screen name="FullPlayer" component={FullMusicPlayerScreen} />
+      <Tab.Screen name="Queue" component={QueueScreen} />
+      <Tab.Screen name="ArtistProfile" component={ArtistProfileScreen} />
+      <Tab.Screen name="GlobalRankings" component={GlobalRankingsScreen} />
     </Tab.Navigator>
   );
 }

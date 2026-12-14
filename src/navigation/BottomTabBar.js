@@ -13,15 +13,21 @@ const TAB_ICONS = {
 };
 
 const TAB_ROUTES = new Set(['Home', 'Search', 'Library', 'Profile']);
+const FULLSCREEN_ROUTES = new Set(['FullPlayer', 'Queue']);
 
 /**
  * Custom bottom chrome rendering the persistent MiniPlayer above the 4-tab bar,
- * respecting device bottom safe-area insets.
+ * respecting device bottom safe-area insets. Hidden on full-screen player/queue views.
  */
 export function BottomTabBar({ state, descriptors, navigation }) {
   const { colors, spacing, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const activeRouteName = state.routes[state.index]?.name;
+
+  if (FULLSCREEN_ROUTES.has(activeRouteName)) {
+    return null;
+  }
+
   const visibleRoutes = state.routes.filter((route) =>
     TAB_ROUTES.has(route.name)
   );
@@ -37,7 +43,10 @@ export function BottomTabBar({ state, descriptors, navigation }) {
         },
       ]}
     >
-      <MiniPlayer track={MINI_PLAYER_TRACK} />
+      <MiniPlayer
+        track={MINI_PLAYER_TRACK}
+        onPress={() => navigation.navigate('FullPlayer')}
+      />
 
       <View style={styles.tabRow}>
         {visibleRoutes.map((route) => {
@@ -45,7 +54,10 @@ export function BottomTabBar({ state, descriptors, navigation }) {
           const label = options.tabBarLabel ?? options.title ?? route.name;
           const isFocused =
             activeRouteName === route.name ||
-            (activeRouteName === 'PlaylistDetails' && route.name === 'Library');
+            (activeRouteName === 'PlaylistDetails' && route.name === 'Library') ||
+            ((activeRouteName === 'ArtistProfile' ||
+              activeRouteName === 'GlobalRankings') &&
+              route.name === 'Home');
 
           const iconConfig = TAB_ICONS[route.name] ?? {
             active: 'ellipse',

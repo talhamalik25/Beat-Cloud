@@ -1,6 +1,10 @@
+export { ArtistProfileScreen } from './ArtistProfileScreen';
+export { FullMusicPlayerScreen } from './FullMusicPlayerScreen';
+export { GlobalRankingsScreen } from './GlobalRankingsScreen';
 export { HomeScreen } from './HomeScreen';
 export { LaunchScreen } from './LaunchScreen';
 export { LibraryScreen } from './LibraryScreen';
 export { PlaylistDetailsScreen } from './PlaylistDetailsScreen';
 export { ProfileScreen } from './ProfileScreen';
+export { QueueScreen } from './QueueScreen';
 export { SearchScreen } from './SearchScreen';

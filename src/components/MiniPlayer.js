@@ -1,27 +1,38 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { usePlayer } from '../context/PlayerContext';
 import { useTheme } from '../theme';
 
 /**
  * Persistent mini-player bar sitting above the bottom navigation tabs.
- * Purely UI-only in Phase 3 (no audio playback).
+ * Connected to PlayerContext and opens FullPlayer when tapped.
  */
-export function MiniPlayer({ track }) {
+export function MiniPlayer({ track, onPress }) {
   const { colors, radius, spacing, typography } = useTheme();
-  const [liked, setLiked] = useState(true);
-  const [isPlaying, setIsPlaying] = useState(true);
+  const {
+    currentTrack,
+    isPlaying,
+    progress,
+    isCurrentFavorite,
+    togglePlayPause,
+    toggleFavorite,
+  } = usePlayer();
 
-  if (!track) {
+  const activeTrack = currentTrack ?? track;
+
+  if (!activeTrack) {
     return null;
   }
 
-  const progressWidth = `${Math.round((track.progress ?? 0.6) * 100)}%`;
+  const progressWidth = `${Math.round((progress ?? 0.6) * 100)}%`;
 
   return (
     <View style={styles.wrapper}>
-      <View
-        style={[
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Open player for ${activeTrack.title} by ${activeTrack.artist}`}
+        style={({ pressed }) => [
           styles.card,
           {
             backgroundColor: colors.elevatedSurface,
@@ -30,13 +41,14 @@ export function MiniPlayer({ track }) {
             padding: spacing.sm,
             gap: spacing.md,
           },
+          pressed && styles.pressed,
         ]}
       >
         <Image
           source={
-            typeof track.artworkUrl === 'string'
-              ? { uri: track.artworkUrl }
-              : track.artworkUrl
+            typeof activeTrack.artworkUrl === 'string'
+              ? { uri: activeTrack.artworkUrl }
+              : activeTrack.artworkUrl
           }
           style={[
             styles.artwork,
@@ -49,27 +61,29 @@ export function MiniPlayer({ track }) {
         />
         <View style={styles.meta}>
           <Text style={typography.titleMd} numberOfLines={1}>
-            {track.title}
+            {activeTrack.title}
           </Text>
           <Text style={typography.bodySm} numberOfLines={1}>
-            {track.artist}
+            {activeTrack.artist}
           </Text>
         </View>
         <Pressable
-          onPress={() => setLiked((prev) => !prev)}
+          onPress={() => toggleFavorite(activeTrack.id)}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={liked ? 'Remove from liked songs' : 'Add to liked songs'}
+          accessibilityLabel={
+            isCurrentFavorite ? 'Remove from liked songs' : 'Add to liked songs'
+          }
           style={({ pressed }) => pressed && styles.pressed}
         >
           <MaterialIcons
-            name={liked ? 'favorite' : 'favorite-border'}
+            name={isCurrentFavorite ? 'favorite' : 'favorite-border'}
             size={20}
-            color={liked ? colors.primaryOrange : colors.secondaryText}
+            color={isCurrentFavorite ? colors.primaryOrange : colors.secondaryText}
           />
         </Pressable>
         <Pressable
-          onPress={() => setIsPlaying((prev) => !prev)}
+          onPress={togglePlayPause}
           accessibilityRole="button"
           accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
           style={({ pressed }) => [
@@ -104,7 +118,7 @@ export function MiniPlayer({ track }) {
             ]}
           />
         </View>
-      </View>
+      </Pressable>
     </View>
   );
 }

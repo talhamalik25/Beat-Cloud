@@ -120,7 +120,7 @@ export function SearchScreen({ navigation }) {
     }
 
     if (item.type === 'artist') {
-      navigation.navigate('Home', { selectedArtist: item.title });
+      navigation.navigate('ArtistProfile', { artistName: item.title });
     }
   };
 

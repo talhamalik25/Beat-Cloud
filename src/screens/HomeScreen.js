@@ -63,6 +63,7 @@ export function HomeScreen({ navigation }) {
           <AppIconButton
             size={40}
             accessibilityLabel="BeatCloud Charts"
+            onPress={() => navigation.navigate('GlobalRankings')}
             icon={({ color }) => (
               <MaterialIcons name="leaderboard" size={20} color={color} />
             )}
@@ -178,7 +179,11 @@ export function HomeScreen({ navigation }) {
             { paddingHorizontal: spacing.lg, gap: spacing.md },
           ]}
         >
-          <SectionHeader title="Recommended Songs" actionLabel="Top Charts" />
+          <SectionHeader
+            title="Recommended Songs"
+            actionLabel="Top Charts"
+            onActionPress={() => navigation.navigate('GlobalRankings')}
+          />
           <View style={{ gap: spacing.sm }}>
             {RECOMMENDED_SONGS.map((song) => (
               <SongRow
@@ -236,6 +241,11 @@ export function HomeScreen({ navigation }) {
                 key={artist.id}
                 name={artist.name}
                 avatarUrl={artist.avatarUrl}
+                onPress={() =>
+                  navigation.navigate('ArtistProfile', {
+                    artistName: artist.name,
+                  })
+                }
               />
             ))}
           </ScrollView>
