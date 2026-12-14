@@ -12,6 +12,8 @@ const TAB_ICONS = {
   Profile: { active: 'person', inactive: 'person-outline' },
 };
 
+const TAB_ROUTES = new Set(['Home', 'Search', 'Library', 'Profile']);
+
 /**
  * Custom bottom chrome rendering the persistent MiniPlayer above the 4-tab bar,
  * respecting device bottom safe-area insets.
@@ -19,6 +21,10 @@ const TAB_ICONS = {
 export function BottomTabBar({ state, descriptors, navigation }) {
   const { colors, spacing, typography } = useTheme();
   const insets = useSafeAreaInsets();
+  const activeRouteName = state.routes[state.index]?.name;
+  const visibleRoutes = state.routes.filter((route) =>
+    TAB_ROUTES.has(route.name)
+  );
 
   return (
     <View
@@ -34,10 +40,12 @@ export function BottomTabBar({ state, descriptors, navigation }) {
       <MiniPlayer track={MINI_PLAYER_TRACK} />
 
       <View style={styles.tabRow}>
-        {state.routes.map((route, index) => {
+        {visibleRoutes.map((route) => {
           const { options } = descriptors[route.key];
           const label = options.tabBarLabel ?? options.title ?? route.name;
-          const isFocused = state.index === index;
+          const isFocused =
+            activeRouteName === route.name ||
+            (activeRouteName === 'PlaylistDetails' && route.name === 'Library');
 
           const iconConfig = TAB_ICONS[route.name] ?? {
             active: 'ellipse',
