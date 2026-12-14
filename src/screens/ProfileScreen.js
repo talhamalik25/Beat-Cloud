@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenContainer } from '../components';
 import { EQUALIZER_PRESETS, USER_SETTINGS_PROFILE } from '../data/phase7Data';
+import { useAuthFlow } from '../navigation/RootNavigator';
 import { useTheme } from '../theme';
 
 const TOP_EDGES = ['top', 'left', 'right'];
@@ -41,8 +42,9 @@ function TogglePill({ enabled, onToggle, accessibilityLabel }) {
 /**
  * BeatCloud Profile & Settings Screen implementing the Stitch 12._profile_settings layout.
  */
-export function ProfileScreen({ navigation }) {
+export function ProfileScreen() {
   const { colors, radius, spacing, typography } = useTheme();
+  const { logout } = useAuthFlow();
   const [losslessEnabled, setLosslessEnabled] = useState(true);
   const [eqIndex, setEqIndex] = useState(0);
   const [newReleasesEnabled, setNewReleasesEnabled] = useState(true);
@@ -307,7 +309,7 @@ export function ProfileScreen({ navigation }) {
         {/* Logout */}
         <View style={{ paddingTop: spacing.sm }}>
           <Pressable
-            onPress={() => navigation.navigate('Home')}
+            onPress={logout}
             accessibilityRole="button"
             accessibilityLabel="Log Out"
             style={({ pressed }) => [

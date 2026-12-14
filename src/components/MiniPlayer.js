@@ -28,11 +28,8 @@ export function MiniPlayer({ track, onPress }) {
 
   return (
     <View style={styles.wrapper}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`Open player for ${activeTrack.title} by ${activeTrack.artist}`}
-        style={({ pressed }) => [
+      <View
+        style={[
           styles.card,
           {
             backgroundColor: colors.elevatedSurface,
@@ -41,32 +38,42 @@ export function MiniPlayer({ track, onPress }) {
             padding: spacing.sm,
             gap: spacing.md,
           },
-          pressed && styles.pressed,
         ]}
       >
-        <Image
-          source={
-            typeof activeTrack.artworkUrl === 'string'
-              ? { uri: activeTrack.artworkUrl }
-              : activeTrack.artworkUrl
-          }
-          style={[
-            styles.artwork,
-            {
-              borderRadius: radius.thumb,
-              backgroundColor: colors.surface,
-            },
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`Open player for ${activeTrack.title} by ${activeTrack.artist}`}
+          style={({ pressed }) => [
+            styles.trackTrigger,
+            { gap: spacing.md },
+            pressed && styles.pressed,
           ]}
-          resizeMode="cover"
-        />
-        <View style={styles.meta}>
-          <Text style={typography.titleMd} numberOfLines={1}>
-            {activeTrack.title}
-          </Text>
-          <Text style={typography.bodySm} numberOfLines={1}>
-            {activeTrack.artist}
-          </Text>
-        </View>
+        >
+          <Image
+            source={
+              typeof activeTrack.artworkUrl === 'string'
+                ? { uri: activeTrack.artworkUrl }
+                : activeTrack.artworkUrl
+            }
+            style={[
+              styles.artwork,
+              {
+                borderRadius: radius.thumb,
+                backgroundColor: colors.surface,
+              },
+            ]}
+            resizeMode="cover"
+          />
+          <View style={styles.meta}>
+            <Text style={typography.titleMd} numberOfLines={1}>
+              {activeTrack.title}
+            </Text>
+            <Text style={typography.bodySm} numberOfLines={1}>
+              {activeTrack.artist}
+            </Text>
+          </View>
+        </Pressable>
         <Pressable
           onPress={() => toggleFavorite(activeTrack.id)}
           hitSlop={8}
@@ -118,7 +125,7 @@ export function MiniPlayer({ track, onPress }) {
             ]}
           />
         </View>
-      </Pressable>
+      </View>
     </View>
   );
 }
@@ -135,6 +142,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     overflow: 'hidden',
+  },
+  trackTrigger: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minWidth: 0,
   },
   artwork: {
     width: 40,
