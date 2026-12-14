@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeatCloud — Splash</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF7900',
+        'on-primary': '#0A0A0A',
+        'primary-container': '#321200',
+        'on-primary-container': '#FFDBC9',
+        'secondary': '#FF9A3C',
+        'on-secondary': '#0A0A0A',
+        'surface': '#0A0A0A',
+        'surface-container-low': '#171717',
+        'surface-container': '#222222',
+        'surface-container-high': '#2A2A2A',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#2A2A2A',
+        'outline-variant': '#313030',
+        'error': '#FF5449',
+        'on-error': '#0A0A0A',
+        'success': '#22C55E',
+        'on-success': '#0A0A0A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="w-full min-h-[884px] bg-surface flex flex-col items-center justify-between px-6 py-12 relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top safe-area spacer -->
+    <div class="h-6"></div>
+
+    <!-- Center Brand Mark -->
+    <main class="flex flex-col items-center text-center gap-gutter-xl">
+      <div class="w-24 h-24 rounded-xl bg-surface-container-low border border-outline flex items-center justify-center">
+        <!-- Minimal BeatCloud Soundwave Cloud Mark -->
+        <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="BeatCloud logo">
+          <path d="M16 38C11.5817 38 8 34.4183 8 30C8 26.0732 10.8295 22.8087 14.5659 22.128C15.8623 16.3408 21.0289 12 27.2 12C34.3797 12 40.2 17.8203 40.2 25C40.2 25.2577 40.1925 25.5137 40.1778 25.7678C43.9951 26.5882 46.8571 29.9794 46.8571 34.0357C46.8571 38.6752 43.0961 42.4362 38.4566 42.4362H16V38Z" stroke="#2A2A2A" stroke-width="2"></path>
+          <rect x="17" y="25" width="3.5" height="10" rx="1.75" fill="#FF7900"></rect>
+          <rect x="23" y="19" width="3.5" height="19" rx="1.75" fill="#FF7900"></rect>
+          <rect x="29" y="22" width="3.5" height="15" rx="1.75" fill="#FF9A3C"></rect>
+          <rect x="35" y="27" width="3.5" height="8" rx="1.75" fill="#FF7900"></rect>
+        </svg>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-sm">
+        <h1 class="font-display text-display-lg-mobile text-on-surface tracking-tight" data-design-text-token="display-lg-mobile">
+          Beat<span class="text-primary">Cloud</span>
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+          Your Music. Your Mood. Your Cloud.
+        </p>
+      </div>
+    </main>
+
+    <!-- Bottom Minimal Progress Indicator -->
+    <footer class="w-full max-w-xs flex flex-col items-center gap-gutter-md">
+      <div class="w-32 h-1 rounded-full bg-surface-container overflow-hidden">
+        <div class="w-2/3 h-full rounded-full bg-primary"></div>
+      </div>
+      <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">HI-RES AUDIO ENGINE</span>
+    </footer>
+  </div>
+
+
+</body></html>

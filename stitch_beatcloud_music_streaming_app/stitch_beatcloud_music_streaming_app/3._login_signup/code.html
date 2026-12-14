@@ -1,0 +1,207 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeatCloud — Login &amp; Signup</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF7900',
+        'on-primary': '#0A0A0A',
+        'primary-container': '#321200',
+        'on-primary-container': '#FFDBC9',
+        'secondary': '#FF9A3C',
+        'on-secondary': '#0A0A0A',
+        'surface': '#0A0A0A',
+        'surface-container-low': '#171717',
+        'surface-container': '#222222',
+        'surface-container-high': '#2A2A2A',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#2A2A2A',
+        'outline-variant': '#313030',
+        'error': '#FF5449',
+        'on-error': '#0A0A0A',
+        'success': '#22C55E',
+        'on-success': '#0A0A0A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="w-full min-h-[884px] bg-surface flex flex-col justify-between px-4 py-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Brand Header -->
+    <header class="flex flex-col gap-gutter-lg pt-4">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-10 h-10 rounded-md bg-surface-container-low border border-outline flex items-center justify-center">
+          <span class="material-symbols-outlined text-title-lg text-primary" style="font-variation-settings: &#39;FILL&#39; 1;">graphic_eq</span>
+        </div>
+        <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">BeatCloud</span>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg-mobile text-on-surface" data-design-text-token="headline-lg-mobile">
+          Welcome back
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+          Sign in to sync your playlists, liked songs, and listening history.
+        </p>
+      </div>
+
+      <!-- Segmented Login / Sign Up Switcher -->
+      <div class="grid grid-cols-2 p-1 rounded-full bg-surface-container-low border border-outline" role="tablist">
+        <button id="tab-login" type="button" onclick="switchMode(&#39;login&#39;)" class="py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Log In</span>
+        </button>
+        <button id="tab-signup" type="button" onclick="switchMode(&#39;signup&#39;)" class="py-2.5 rounded-full text-on-surface-variant font-label text-label-lg transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Sign Up</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Auth Form -->
+    <main class="flex flex-col gap-gutter-lg my-auto py-6">
+      <form class="flex flex-col gap-gutter-lg" onsubmit="event.preventDefault(); window.location.href=&#39;../home/Home.html&#39;;">
+        <label id="name-field" data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="hidden flex-col gap-gutter-xs">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Display name</span>
+          <input type="text" placeholder="Alex Rivera" class="w-full px-4 py-3.5 rounded-md bg-surface-container-low border border-outline text-on-surface placeholder-on-surface-variant font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+        </label>
+
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Email address</span>
+          <input type="email" value="alex.rivera@beatcloud.audio" placeholder="you@example.com" class="w-full px-4 py-3.5 rounded-md bg-surface-container-low border border-outline text-on-surface placeholder-on-surface-variant font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+        </label>
+
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Password</span>
+            <a href="#forgot" class="font-label text-label-sm text-primary hover:text-secondary" data-design-text-token="label-sm">Forgot password?</a>
+          </div>
+          <div class="relative flex items-center">
+            <input id="pw-input" type="password" value="••••••••••••" placeholder="Enter your password" class="w-full pl-4 pr-11 py-3.5 rounded-md bg-surface-container-low border border-outline text-on-surface placeholder-on-surface-variant font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+            <button type="button" onclick="togglePw()" aria-label="Toggle password visibility" class="absolute right-3 text-on-surface-variant hover:text-on-surface">
+              <span id="pw-icon" class="material-symbols-outlined text-title-lg">visibility</span>
+            </button>
+          </div>
+        </label>
+
+        <button id="submit-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full mt-2 inline-flex items-center justify-center px-6 py-4 rounded-full bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-secondary active:scale-95">
+          <span id="submit-label" data-design-text-token="label-lg">Sign In to BeatCloud</span>
+        </button>
+      </form>
+
+      <!-- Divider -->
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex-1 h-px bg-outline"></div>
+        <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">or continue with</span>
+        <div class="flex-1 h-px bg-outline"></div>
+      </div>
+
+      <!-- Social Login Options -->
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-3.5 rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-lg hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">phone_iphone</span>
+          <span data-design-text-token="label-lg">Apple</span>
+        </button>
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-3.5 rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-lg hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">language</span>
+          <span data-design-text-token="label-lg">Google</span>
+        </button>
+      </div>
+    </main>
+
+    <footer class="text-center pb-2">
+      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+        By continuing, you agree to BeatCloud Terms &amp; Privacy Policy.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    function switchMode(mode) {
+      const isSignup = mode === 'signup';
+      document.getElementById('name-field').classList.toggle('hidden', !isSignup);
+      document.getElementById('name-field').classList.toggle('flex', isSignup);
+      document.getElementById('submit-label').textContent = isSignup ? 'Create BeatCloud Account' : 'Sign In to BeatCloud';
+      document.getElementById('tab-login').className = !isSignup
+        ? 'py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change'
+        : 'py-2.5 rounded-full text-on-surface-variant font-label text-label-lg transition-colors duration-state-change';
+      document.getElementById('tab-signup').className = isSignup
+        ? 'py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change'
+        : 'py-2.5 rounded-full text-on-surface-variant font-label text-label-lg transition-colors duration-state-change';
+    }
+    function togglePw() {
+      const input = document.getElementById('pw-input');
+      const icon = document.getElementById('pw-icon');
+      const hidden = input.type === 'password';
+      input.type = hidden ? 'text' : 'password';
+      icon.textContent = hidden ? 'visibility_off' : 'visibility';
+    }
+  </script>
+
+
+</body></html>

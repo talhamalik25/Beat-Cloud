@@ -1,0 +1,210 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeatCloud — Now Playing</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF7900',
+        'on-primary': '#0A0A0A',
+        'primary-container': '#321200',
+        'on-primary-container': '#FFDBC9',
+        'secondary': '#FF9A3C',
+        'on-secondary': '#0A0A0A',
+        'surface': '#0A0A0A',
+        'surface-container-low': '#171717',
+        'surface-container': '#222222',
+        'surface-container-high': '#2A2A2A',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#2A2A2A',
+        'outline-variant': '#313030',
+        'error': '#FF5449',
+        'on-error': '#0A0A0A',
+        'success': '#22C55E',
+        'on-success': '#0A0A0A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="w-full min-h-[884px] bg-gradient-to-b from-primary-container via-surface to-surface flex flex-col justify-between px-6 py-6" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Player Bar -->
+    <header class="flex items-center justify-between pt-2">
+      <a href="../home/Home.html" aria-label="Minimize player" class="w-10 h-10 rounded-full bg-surface-container-low/80 border border-outline flex items-center justify-center text-on-surface">
+        <span class="material-symbols-outlined text-headline-md">keyboard_arrow_down</span>
+      </a>
+      <div class="flex flex-col items-center text-center">
+        <span class="font-label text-label-sm text-secondary uppercase" data-design-text-token="label-sm">Playing from Playlist</span>
+        <span class="font-title text-body-sm text-on-surface" data-design-text-token="body-sm">After Hours Synth</span>
+      </div>
+      <button type="button" aria-label="Track options" class="w-10 h-10 rounded-full bg-surface-container-low/80 border border-outline flex items-center justify-center text-on-surface">
+        <span class="material-symbols-outlined text-title-lg">more_horiz</span>
+      </button>
+    </header>
+
+    <!-- Large Album Artwork -->
+    <main class="flex flex-col gap-gutter-xl my-auto py-4">
+      <div class="w-full aspect-square rounded-lg overflow-hidden border border-outline bg-surface-container shadow-2xl">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYGNrbDZzjxdUhU8eHw-Abe-icGx_-k9b4nEo1JkvmgTatOnIaEq2vJFUMrRfod4pc59_g2lglgwFeyZgZfNLfBQ1lJkgyRUeYUK59qM5gfyxHgs18mn0Ty0JK5jQ2p6q4jA6h34IFpTxRZRQGle22ki1HE64qifQBM7GbIIb2P4f4CMympE15rL5TDLEfe-A_roJq_2Ucu-Gxul7PjoDMUvKoeift3U9CGMsGAIFPpcTp7RGLcfoeYjE" alt="Solaris Drift album artwork" class="w-full h-full object-cover">
+      </div>
+
+      <!-- Song Title, Artist & Favorite -->
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="min-w-0 flex-1 flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg-mobile text-on-surface truncate" data-design-text-token="headline-lg-mobile">Solaris Drift</h1>
+          <a href="../artist-profile/ArtistProfile.html" class="font-body text-title-md text-on-surface-variant hover:text-primary truncate" data-design-text-token="title-md">Kaelen Vance</a>
+        </div>
+        <button id="fav-btn" type="button" onclick="toggleFav()" aria-label="Toggle favorite" class="w-11 h-11 rounded-full flex items-center justify-center text-primary">
+          <span id="fav-icon" class="material-symbols-outlined text-headline-lg-mobile" style="font-variation-settings: &#39;FILL&#39; 1;">favorite</span>
+        </button>
+      </div>
+
+      <!-- Progress Scrubber -->
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="relative w-full h-1.5 rounded-full bg-surface-container-high flex items-center">
+          <div class="w-3/5 h-full rounded-full bg-primary"></div>
+          <div class="w-3.5 h-3.5 rounded-full bg-on-surface border-2 border-primary -ml-1.5"></div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">2:14</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">3:48</span>
+        </div>
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="flex items-center justify-between">
+        <button type="button" aria-label="Shuffle" class="w-10 h-10 rounded-full flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined text-title-lg">shuffle</span>
+        </button>
+        <button type="button" aria-label="Previous track" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:text-primary">
+          <span class="material-symbols-outlined text-display-lg-mobile" style="font-variation-settings: &#39;FILL&#39; 1;">skip_previous</span>
+        </button>
+        <button id="play-btn" type="button" onclick="togglePlay()" aria-label="Play or pause" class="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary transition-colors duration-state-change active:scale-95">
+          <span id="play-icon" class="material-symbols-outlined text-display-lg-mobile" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span>
+        </button>
+        <button type="button" aria-label="Next track" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:text-primary">
+          <span class="material-symbols-outlined text-display-lg-mobile" style="font-variation-settings: &#39;FILL&#39; 1;">skip_next</span>
+        </button>
+        <button type="button" aria-label="Repeat" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-title-lg">repeat</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Bottom Shortcuts: Lyrics & Queue -->
+    <footer class="flex items-center justify-between pt-2 pb-2">
+      <button type="button" onclick="toggleLyrics()" class="inline-flex items-center gap-gutter-xs px-4 py-2 rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+        <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">lyrics</span>
+        <span data-design-text-token="label-sm">Lyrics</span>
+      </button>
+
+      <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">24-bit · 96kHz</span>
+
+      <a href="../queue/Queue.html" class="inline-flex items-center gap-gutter-xs px-4 py-2 rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+        <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">queue_music</span>
+        <span data-design-text-token="label-sm">Queue</span>
+      </a>
+    </footer>
+
+    <!-- Subtle Lyrics Preview Sheet (Hidden by default) -->
+    <div id="lyrics-panel" class="hidden fixed inset-x-4 bottom-20 p-4 rounded-lg bg-surface-container border border-outline z-50">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-label text-label-sm text-primary uppercase" data-design-text-token="label-sm">Synced Lyrics</span>
+        <button type="button" onclick="toggleLyrics()" class="text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-title-lg">close</span>
+        </button>
+      </div>
+      <p class="font-body text-body-md text-on-surface leading-relaxed" data-design-text-token="body-md">
+        City lights dissolve into the static / Holding onto frequencies in orbit...
+      </p>
+    </div>
+  </div>
+
+  <script>
+    let playing = true;
+    let faved = true;
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('play-icon').textContent = playing ? 'pause' : 'play_arrow';
+    }
+    function toggleFav() {
+      faved = !faved;
+      const icon = document.getElementById('fav-icon');
+      icon.style.fontVariationSettings = faved ? "'FILL' 1" : "'FILL' 0";
+      document.getElementById('fav-btn').className = faved
+        ? 'w-11 h-11 rounded-full flex items-center justify-center text-primary'
+        : 'w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant';
+    }
+    function toggleLyrics() {
+      document.getElementById('lyrics-panel').classList.toggle('hidden');
+    }
+  </script>
+
+
+</body></html>

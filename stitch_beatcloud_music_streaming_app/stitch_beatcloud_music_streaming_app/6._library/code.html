@@ -1,0 +1,244 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeatCloud — Your Library</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF7900',
+        'on-primary': '#0A0A0A',
+        'primary-container': '#321200',
+        'on-primary-container': '#FFDBC9',
+        'secondary': '#FF9A3C',
+        'on-secondary': '#0A0A0A',
+        'surface': '#0A0A0A',
+        'surface-container-low': '#171717',
+        'surface-container': '#222222',
+        'surface-container-high': '#2A2A2A',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#2A2A2A',
+        'outline-variant': '#313030',
+        'error': '#FF5449',
+        'on-error': '#0A0A0A',
+        'success': '#22C55E',
+        'on-success': '#0A0A0A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="w-full min-h-[884px] bg-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="px-4 pt-6 pb-3 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCuRVIDXss06p2RT1lJkvg5pHeN4By1oGGjhx0Fan-s8sGvKKY3a7tY6qMS_lz7h4SXsVlYnXETNZzjiocDzyob3iWMkpyOe74zUnQdrEkG9KP66PT2Vlbyvbxn7uQztPm1IUv7sQfPbfVfIA2NvcqElvW4HEGAYuQiXhmGM4optCqXo2kW4Ys2BVftF6kcGSY5RswoLyNDTugKqff_k0uz-lyFHRagxwkVCAZhikpaUYBihpk" alt="Alex Rivera" class="w-9 h-9 rounded-full object-cover border border-outline">
+        <h1 class="font-headline text-headline-lg-mobile text-on-surface" data-design-text-token="headline-lg-mobile">Your Library</h1>
+      </div>
+      <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-label-sm hover:bg-secondary">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+        <span data-design-text-token="label-sm">Create</span>
+      </button>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-gutter-xl px-4 pb-40">
+      <!-- Filter & Sort Row -->
+      <section class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm overflow-x-auto">
+          <button data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="shrink-0 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">All</span>
+          </button>
+          <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">Playlists</span>
+          </button>
+          <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">Albums</span>
+          </button>
+        </div>
+        <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="shrink-0 inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-surface-container-low border border-outline text-on-surface-variant font-label text-label-sm">
+          <span class="material-symbols-outlined text-body-md text-primary" aria-hidden="true">swap_vert</span>
+          <span data-design-text-token="label-sm">Recent</span>
+        </button>
+      </section>
+
+      <!-- Liked Songs Highlight -->
+      <section>
+        <a href="../playlist-details/PlaylistDetails.html" class="flex items-center gap-gutter-md p-3 rounded-lg bg-surface-container border border-outline hover:border-primary transition-colors">
+          <div class="w-14 h-14 rounded-md bg-primary-container border border-outline flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-lg-mobile text-primary" style="font-variation-settings: &#39;FILL&#39; 1;">favorite</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Liked Songs</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Pinned · 148 songs</p>
+          </div>
+          <span class="material-symbols-outlined text-title-lg text-primary">chevron_right</span>
+        </a>
+      </section>
+
+      <!-- User-Created Playlists & Saved Albums -->
+      <section class="flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Playlists &amp; Saved Albums</h2>
+        <div class="flex flex-col gap-gutter-sm">
+          <a href="../playlist-details/PlaylistDetails.html" class="flex items-center gap-gutter-md p-2 rounded-md hover:bg-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCVpZ0FogYhAHtAYrWvxZynO8BP94uhuTj3hE3oN5wRyeDGdDQRBglrzM_LX14AqiwSgVFDeKC6sOmzf9WG8NOG4m0xJd9fR93wEgMJpEG5qkr8wUdPLweGvxqHt2s1Fs2Ry6MIlYHM7SPOtK0FjSuIyNG5xl1A6D9hkQJ6IsGILnt0WUPzZSYewDN2d5kCLVMwV_uX8lfVIT1IDEoqMMfCwXEakUmHyLbhb-RwTNO7l1FFeHg5N6jbHAlVLw" alt="After Hours Synth" class="w-14 h-14 rounded-md object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">After Hours Synth</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Playlist · Alex Rivera · 42 songs</p>
+            </div>
+            <span class="material-symbols-outlined text-title-lg text-on-surface-variant">more_vert</span>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="flex items-center gap-gutter-md p-2 rounded-md hover:bg-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYGNrbDZzjxdUhU8eHw-Abe-icGx_-k9b4nEo1JkvmgTatOnIaEq2vJFUMrRfod4pc59_g2lglgwFeyZgZfNLfBQ1lJkgyRUeYUK59qM5gfyxHgs18mn0Ty0JK5jQ2p6q4jA6h34IFpTxRZRQGle22ki1HE64qifQBM7GbIIb2P4f4CMympE15rL5TDLEfe-A_roJq_2Ucu-Gxul7PjoDMUvKoeift3U9CGMsGAIFPpcTp7RGLcfoeYjE" alt="Midnight Pulse" class="w-14 h-14 rounded-md object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Midnight Pulse</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Album · Kaelen Vance</p>
+            </div>
+            <span class="material-symbols-outlined text-title-lg text-on-surface-variant">more_vert</span>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="flex items-center gap-gutter-md p-2 rounded-md hover:bg-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDEydrjA5nwrBpukCrtWsp2SiH3fvDODbq6hqCQOxlHrMabRMwLc-LutTlM9woqORDkP9_utu5yCLGTkM9vK2UffmukNYqv878tVKeiE7wTvbWkNxTgQVOdVA3QePqvO0TZf1rcZphtxhWfTbwyGdX-26wz_WS0xKBySuLZVdPl5NMwPEoiqW5SW7OMEb60mP6RtrU0mAzlbd_XfIeX58Tb8iyUOFMXXCYEYjk2i8soxf2uVK8" alt="Late Night Focus" class="w-14 h-14 rounded-md object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Late Night Focus</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Playlist · Alex Rivera · 28 songs</p>
+            </div>
+            <span class="material-symbols-outlined text-title-lg text-on-surface-variant">more_vert</span>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="flex items-center gap-gutter-md p-2 rounded-md hover:bg-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC2PCjF2YfvIDxSkVQIiz_VIvaVYGQ3oq4MWKxoitescYPOw_PUV-tNe1o5239lmF5W43bAW7Wi9Kl3Z06yntDAEaRe31zWHXk_FopY7gNRua-ZbqiEScfhtQPyjeOi1iWsitk622D7-JxlRx9IE7uQZc1sg3fE2UsJqCkDvOwNSy7rwc_65oMbDtvxSWBVud20sxt7mpXos4JPvNvqhWytnzw13FON-XIV0OEq5vK_Kw2RQ5uNMQ" alt="Concrete Gold" class="w-14 h-14 rounded-md object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Concrete Gold</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Album · J. Mercer</p>
+            </div>
+            <span class="material-symbols-outlined text-title-lg text-on-surface-variant">more_vert</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Recently Played -->
+      <section class="flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Recently Played</h2>
+        <div class="flex flex-col gap-gutter-sm">
+          <a href="../artist-profile/ArtistProfile.html" class="flex items-center gap-gutter-md p-2 rounded-md hover:bg-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBo9KMywil3zdzqy-EpzBFUSstiMJo7gt7EDVsVsEkVUwWKoXNAu6T9MvQH-GNY8ywz8BqQIKk1Y-whNdJgjYG7PjVZlNOvEmPjymk1vO80dxWsY_n0XkCvIHN1hCfOwsWe67igw-QrfdQ42p70UMAcwxGaMGhuNWkZwEz6ojTifeKh5iDC7BylsVJhCv4B9wsOIEt2otVgwH8ysFSTpUhOt7wAqEtDUL6K7e_TXE8UCI-wZlnv4Pav" alt="Kaelen Vance" class="w-12 h-12 rounded-full object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Kaelen Vance</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Artist · Played 12m ago</p>
+            </div>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="flex items-center gap-gutter-md p-2 rounded-md hover:bg-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAiNtBree-_QWVGkOL8iStgaMm1cOjTq_JBGFZ2owI4zuZIZbMJomIGoQt1tmAjUf2DUn-nOPEzEw-GKmaS1yLkwHcoaf-lA4C3GUF4et53V2jwALRRFwYfc6-XgHSIKl5gVMMlCWx3A8AqVJ0FoaAflM_xd_Bn2jZtAX7Oc8yuHv2LKj8O6unUqPyY65eyR84Cti02-N_DtQJcwrYJ-yljUkx9PSoq1hH7R4HBGGno-HS8ZIM" alt="Signal Fire" class="w-12 h-12 rounded-md object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Signal Fire</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Album · Soren &amp; The Echoes</p>
+            </div>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Persistent Mini-Player + Bottom Navigation -->
+    <div class="fixed bottom-0 left-0 right-0 z-40 bg-surface-container-low border-t border-outline">
+      <div class="px-3 pt-2 pb-1">
+        <a href="../full-player/FullMusicPlayer.html" class="relative flex items-center gap-gutter-md p-2 rounded-md bg-surface-container border border-outline overflow-hidden">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYGNrbDZzjxdUhU8eHw-Abe-icGx_-k9b4nEo1JkvmgTatOnIaEq2vJFUMrRfod4pc59_g2lglgwFeyZgZfNLfBQ1lJkgyRUeYUK59qM5gfyxHgs18mn0Ty0JK5jQ2p6q4jA6h34IFpTxRZRQGle22ki1HE64qifQBM7GbIIb2P4f4CMympE15rL5TDLEfe-A_roJq_2Ucu-Gxul7PjoDMUvKoeift3U9CGMsGAIFPpcTp7RGLcfoeYjE" alt="Solaris Drift" class="w-10 h-10 rounded-sm object-cover shrink-0">
+          <div class="min-w-0 flex-1">
+            <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Solaris Drift</p>
+            <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Kaelen Vance</p>
+          </div>
+          <span class="material-symbols-outlined text-title-lg text-primary" style="font-variation-settings: &#39;FILL&#39; 1;">favorite</span>
+          <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span>
+          </span>
+          <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-surface-container-high">
+            <div class="w-3/5 h-full bg-primary"></div>
+          </div>
+        </a>
+      </div>
+      <nav aria-label="Primary navigation" class="grid grid-cols-4 h-16 items-center">
+        <a href="../home/Home.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md">home</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+        </a>
+        <a href="../search/SearchExplore.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md">search</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Search</span>
+        </a>
+        <a href="../library/Library.html" class="flex flex-col items-center justify-center gap-gutter-xs text-primary">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">library_music</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Library</span>
+        </a>
+        <a href="../profile-settings/UserProfileSettings.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md">person</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Profile</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+
+</body></html>

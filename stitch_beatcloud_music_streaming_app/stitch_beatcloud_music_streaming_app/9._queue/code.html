@@ -1,0 +1,211 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeatCloud — Queue</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF7900',
+        'on-primary': '#0A0A0A',
+        'primary-container': '#321200',
+        'on-primary-container': '#FFDBC9',
+        'secondary': '#FF9A3C',
+        'on-secondary': '#0A0A0A',
+        'surface': '#0A0A0A',
+        'surface-container-low': '#171717',
+        'surface-container': '#222222',
+        'surface-container-high': '#2A2A2A',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#2A2A2A',
+        'outline-variant': '#313030',
+        'error': '#FF5449',
+        'on-error': '#0A0A0A',
+        'success': '#22C55E',
+        'on-success': '#0A0A0A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="w-full min-h-[884px] bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="px-4 pt-6 pb-3 flex items-center justify-between border-b border-outline">
+      <a href="../full-player/FullMusicPlayer.html" aria-label="Close queue" class="w-10 h-10 rounded-full bg-surface-container-low border border-outline flex items-center justify-center text-on-surface">
+        <span class="material-symbols-outlined text-headline-md">keyboard_arrow_down</span>
+      </a>
+      <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Queue</h1>
+      <button type="button" onclick="clearQueue()" class="px-3 py-1.5 rounded-full text-primary font-label text-label-sm hover:bg-surface-container-low" data-design-text-token="label-sm">
+        Clear
+      </button>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-gutter-xl px-4 py-5">
+      <!-- Currently Playing -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">Now Playing</h2>
+        <div class="flex items-center gap-gutter-md p-3 rounded-md bg-surface-container border border-primary">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYGNrbDZzjxdUhU8eHw-Abe-icGx_-k9b4nEo1JkvmgTatOnIaEq2vJFUMrRfod4pc59_g2lglgwFeyZgZfNLfBQ1lJkgyRUeYUK59qM5gfyxHgs18mn0Ty0JK5jQ2p6q4jA6h34IFpTxRZRQGle22ki1HE64qifQBM7GbIIb2P4f4CMympE15rL5TDLEfe-A_roJq_2Ucu-Gxul7PjoDMUvKoeift3U9CGMsGAIFPpcTp7RGLcfoeYjE" alt="Solaris Drift" class="w-12 h-12 rounded-sm object-cover shrink-0">
+          <div class="min-w-0 flex-1">
+            <p class="font-title text-title-md text-primary truncate" data-design-text-token="title-md">Solaris Drift</p>
+            <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Kaelen Vance</p>
+          </div>
+          <span class="material-symbols-outlined text-title-lg text-primary" style="font-variation-settings: &#39;FILL&#39; 1;">equalizer</span>
+        </div>
+      </section>
+
+      <!-- Upcoming Tracks -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">Next Up · After Hours Synth</h2>
+          <span id="queue-count" class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4 tracks</span>
+        </div>
+
+        <div id="queue-list" class="flex flex-col gap-gutter-xs">
+          <div class="queue-item flex items-center gap-gutter-md p-2 rounded-md bg-surface-container-low border border-outline">
+            <span class="material-symbols-outlined text-title-lg text-on-surface-variant cursor-grab" aria-label="Reorder">drag_handle</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDEydrjA5nwrBpukCrtWsp2SiH3fvDODbq6hqCQOxlHrMabRMwLc-LutTlM9woqORDkP9_utu5yCLGTkM9vK2UffmukNYqv878tVKeiE7wTvbWkNxTgQVOdVA3QePqvO0TZf1rcZphtxhWfTbwyGdX-26wz_WS0xKBySuLZVdPl5NMwPEoiqW5SW7OMEb60mP6RtrU0mAzlbd_XfIeX58Tb8iyUOFMXXCYEYjk2i8soxf2uVK8" alt="Amber Horizon" class="w-11 h-11 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Amber Horizon</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Nora Solis</p>
+            </div>
+            <button type="button" onclick="removeItem(this)" aria-label="Remove from queue" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error">
+              <span class="material-symbols-outlined text-title-md">close</span>
+            </button>
+          </div>
+
+          <div class="queue-item flex items-center gap-gutter-md p-2 rounded-md bg-surface-container-low border border-outline">
+            <span class="material-symbols-outlined text-title-lg text-on-surface-variant cursor-grab" aria-label="Reorder">drag_handle</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCsCcYq2qCg2rNn2bwwSTQJB4mBG519dOlA4hsWZR_6BumMAcf-jYLZCc62VS74jwya8kvhEOGEvZKzkMInWT3eG4ASV4eBDykoALowgVLL8UIOw3xdqwVh8HwhfsZOaoUX9_CBEjBkNV0YLIls93UDTdjgI_zIV7VIS-OWbr7IUmJFb3u9fSkgn0e6x9o_9DHypXAqWii1s2O-Ye2G3Y2ptk-GyhH5VrgkINGiyJ7rPfAJ0Q" alt="Neon Silhouette" class="w-11 h-11 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Neon Silhouette</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Maya Lin</p>
+            </div>
+            <button type="button" onclick="removeItem(this)" aria-label="Remove from queue" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error">
+              <span class="material-symbols-outlined text-title-md">close</span>
+            </button>
+          </div>
+
+          <div class="queue-item flex items-center gap-gutter-md p-2 rounded-md bg-surface-container-low border border-outline">
+            <span class="material-symbols-outlined text-title-lg text-on-surface-variant cursor-grab" aria-label="Reorder">drag_handle</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAiNtBree-_QWVGkOL8iStgaMm1cOjTq_JBGFZ2owI4zuZIZbMJomIGoQt1tmAjUf2DUn-nOPEzEw-GKmaS1yLkwHcoaf-lA4C3GUF4et53V2jwALRRFwYfc6-XgHSIKl5gVMMlCWx3A8AqVJ0FoaAflM_xd_Bn2jZtAX7Oc8yuHv2LKj8O6unUqPyY65eyR84Cti02-N_DtQJcwrYJ-yljUkx9PSoq1hH7R4HBGGno-HS8ZIM" alt="Glass Amplifier" class="w-11 h-11 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Glass Amplifier</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Soren &amp; The Echoes</p>
+            </div>
+            <button type="button" onclick="removeItem(this)" aria-label="Remove from queue" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error">
+              <span class="material-symbols-outlined text-title-md">close</span>
+            </button>
+          </div>
+
+          <div class="queue-item flex items-center gap-gutter-md p-2 rounded-md bg-surface-container-low border border-outline">
+            <span class="material-symbols-outlined text-title-lg text-on-surface-variant cursor-grab" aria-label="Reorder">drag_handle</span>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC2PCjF2YfvIDxSkVQIiz_VIvaVYGQ3oq4MWKxoitescYPOw_PUV-tNe1o5239lmF5W43bAW7Wi9Kl3Z06yntDAEaRe31zWHXk_FopY7gNRua-ZbqiEScfhtQPyjeOi1iWsitk622D7-JxlRx9IE7uQZc1sg3fE2UsJqCkDvOwNSy7rwc_65oMbDtvxSWBVud20sxt7mpXos4JPvNvqhWytnzw13FON-XIV0OEq5vK_Kw2RQ5uNMQ" alt="Concrete Gold" class="w-11 h-11 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Concrete Gold</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">J. Mercer</p>
+            </div>
+            <button type="button" onclick="removeItem(this)" aria-label="Remove from queue" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error">
+              <span class="material-symbols-outlined text-title-md">close</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Playback Transport -->
+    <footer class="px-6 py-4 bg-surface-container-low border-t border-outline flex items-center justify-center gap-gutter-xl">
+      <button type="button" aria-label="Previous" class="text-on-surface hover:text-primary">
+        <span class="material-symbols-outlined text-headline-lg-mobile" style="font-variation-settings: &#39;FILL&#39; 1;">skip_previous</span>
+      </button>
+      <a href="../full-player/FullMusicPlayer.html" aria-label="Pause" class="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-secondary">
+        <span class="material-symbols-outlined text-headline-lg-mobile" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span>
+      </a>
+      <button type="button" aria-label="Next" class="text-on-surface hover:text-primary">
+        <span class="material-symbols-outlined text-headline-lg-mobile" style="font-variation-settings: &#39;FILL&#39; 1;">skip_next</span>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    function updateCount() {
+      const n = document.querySelectorAll('#queue-list .queue-item').length;
+      document.getElementById('queue-count').textContent = n + (n === 1 ? ' track' : ' tracks');
+    }
+    function removeItem(btn) {
+      btn.closest('.queue-item').remove();
+      updateCount();
+    }
+    function clearQueue() {
+      document.getElementById('queue-list').innerHTML = '<p class="py-8 text-center font-body text-body-md text-on-surface-variant">Your queue is empty.</p>';
+      updateCount();
+    }
+  </script>
+
+
+</body></html>

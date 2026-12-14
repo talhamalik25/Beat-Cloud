@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeatCloud — Profile &amp; Settings</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF7900',
+        'on-primary': '#0A0A0A',
+        'primary-container': '#321200',
+        'on-primary-container': '#FFDBC9',
+        'secondary': '#FF9A3C',
+        'on-secondary': '#0A0A0A',
+        'surface': '#0A0A0A',
+        'surface-container-low': '#171717',
+        'surface-container': '#222222',
+        'surface-container-high': '#2A2A2A',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#2A2A2A',
+        'outline-variant': '#313030',
+        'error': '#FF5449',
+        'on-error': '#0A0A0A',
+        'success': '#22C55E',
+        'on-success': '#0A0A0A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="w-full min-h-[884px] bg-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Profile Header -->
+    <header class="px-4 pt-6 pb-4 flex items-center gap-gutter-md">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrCuRVIDXss06p2RT1lJkvg5pHeN4By1oGGjhx0Fan-s8sGvKKY3a7tY6qMS_lz7h4SXsVlYnXETNZzjiocDzyob3iWMkpyOe74zUnQdrEkG9KP66PT2Vlbyvbxn7uQztPm1IUv7sQfPbfVfIA2NvcqElvW4HEGAYuQiXhmGM4optCqXo2kW4Ys2BVftF6kcGSY5RswoLyNDTugKqff_k0uz-lyFHRagxwkVCAZhikpaUYBihpk" alt="Alex Rivera" class="w-16 h-16 rounded-full object-cover border-2 border-primary shrink-0">
+      <div class="min-w-0 flex-1">
+        <h1 class="font-headline text-headline-lg-mobile text-on-surface truncate" data-design-text-token="headline-lg-mobile">Alex Rivera</h1>
+        <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">@alex.rivera · BeatCloud HiFi</p>
+        <p class="font-body text-body-sm text-primary" data-design-text-token="body-sm">alex.rivera@beatcloud.audio</p>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-section px-4 pb-40">
+      <!-- Listening Statistics -->
+      <section class="grid grid-cols-3 gap-gutter-sm">
+        <div class="bg-surface-container border border-outline rounded-md p-3 flex flex-col items-center text-center gap-gutter-xs">
+          <span class="font-mono text-title-lg text-primary tabular-nums" data-design-text-token="title-lg">428h</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Streamed</span>
+        </div>
+        <div class="bg-surface-container border border-outline rounded-md p-3 flex flex-col items-center text-center gap-gutter-xs">
+          <span class="font-mono text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">148</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Liked Songs</span>
+        </div>
+        <div class="bg-surface-container border border-outline rounded-md p-3 flex flex-col items-center text-center gap-gutter-xs">
+          <span class="font-mono text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">14</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Playlists</span>
+        </div>
+      </section>
+
+      <!-- Theme Preferences -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">Theme Preferences</h2>
+        <div class="bg-surface-container-low border border-outline rounded-md divide-y divide-outline">
+          <div class="flex items-center justify-between p-3.5">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-title-lg text-primary">dark_mode</span>
+              <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Appearance</span>
+            </div>
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">Obsidian Dark</span>
+          </div>
+          <div class="flex items-center justify-between p-3.5">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-title-lg text-primary">palette</span>
+              <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Accent Highlight</span>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">BeatCloud Orange</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Audio Settings -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">Audio Settings</h2>
+        <div class="bg-surface-container-low border border-outline rounded-md divide-y divide-outline">
+          <div class="flex items-center justify-between p-3.5">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-title-lg text-on-surface-variant">high_quality</span>
+              <div>
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Lossless Streaming</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">24-bit / 96kHz over Wi-Fi</p>
+              </div>
+            </div>
+            <button type="button" onclick="toggleSwitch(this)" aria-pressed="true" aria-label="Toggle lossless streaming" class="w-11 h-6 rounded-full bg-primary p-0.5 flex justify-end transition-colors">
+              <span class="w-5 h-5 rounded-full bg-on-primary"></span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between p-3.5">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-title-lg text-on-surface-variant">graphic_eq</span>
+              <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Equalizer</span>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Studio Flat</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">Notifications</h2>
+        <div class="bg-surface-container-low border border-outline rounded-md divide-y divide-outline">
+          <div class="flex items-center justify-between p-3.5">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-title-lg text-on-surface-variant">notifications</span>
+              <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">New Artist Releases</span>
+            </div>
+            <button type="button" onclick="toggleSwitch(this)" aria-pressed="true" aria-label="Toggle new artist releases" class="w-11 h-6 rounded-full bg-primary p-0.5 flex justify-end transition-colors">
+              <span class="w-5 h-5 rounded-full bg-on-primary"></span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between p-3.5">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-title-lg text-on-surface-variant">leaderboard</span>
+              <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Weekly Chart Digest</span>
+            </div>
+            <button type="button" onclick="toggleSwitch(this)" aria-pressed="false" aria-label="Toggle weekly chart digest" class="w-11 h-6 rounded-full bg-surface-container-high p-0.5 flex justify-start transition-colors">
+              <span class="w-5 h-5 rounded-full bg-on-surface-variant"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Logout -->
+      <section class="pt-2">
+        <a href="../auth/LoginSignup.html" data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" class="w-full inline-flex items-center justify-center gap-gutter-sm py-3.5 rounded-full bg-surface-container border border-outline text-error font-label text-label-lg hover:bg-surface-container-high">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-lg">Log Out</span>
+        </a>
+      </section>
+    </main>
+
+    <!-- Persistent Mini-Player + Bottom Navigation -->
+    <div class="fixed bottom-0 left-0 right-0 z-40 bg-surface-container-low border-t border-outline">
+      <div class="px-3 pt-2 pb-1">
+        <a href="../full-player/FullMusicPlayer.html" class="relative flex items-center gap-gutter-md p-2 rounded-md bg-surface-container border border-outline overflow-hidden">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYGNrbDZzjxdUhU8eHw-Abe-icGx_-k9b4nEo1JkvmgTatOnIaEq2vJFUMrRfod4pc59_g2lglgwFeyZgZfNLfBQ1lJkgyRUeYUK59qM5gfyxHgs18mn0Ty0JK5jQ2p6q4jA6h34IFpTxRZRQGle22ki1HE64qifQBM7GbIIb2P4f4CMympE15rL5TDLEfe-A_roJq_2Ucu-Gxul7PjoDMUvKoeift3U9CGMsGAIFPpcTp7RGLcfoeYjE" alt="Solaris Drift" class="w-10 h-10 rounded-sm object-cover shrink-0">
+          <div class="min-w-0 flex-1">
+            <p class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Solaris Drift</p>
+            <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Kaelen Vance</p>
+          </div>
+          <span class="material-symbols-outlined text-title-lg text-primary" style="font-variation-settings: &#39;FILL&#39; 1;">favorite</span>
+          <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span>
+          </span>
+          <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-surface-container-high">
+            <div class="w-3/5 h-full bg-primary"></div>
+          </div>
+        </a>
+      </div>
+      <nav aria-label="Primary navigation" class="grid grid-cols-4 h-16 items-center">
+        <a href="../home/Home.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md">home</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+        </a>
+        <a href="../search/SearchExplore.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md">search</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Search</span>
+        </a>
+        <a href="../library/Library.html" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-headline-md">library_music</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Library</span>
+        </a>
+        <a href="../profile-settings/UserProfileSettings.html" class="flex flex-col items-center justify-center gap-gutter-xs text-primary">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">person</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Profile</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    function toggleSwitch(btn) {
+      const active = btn.getAttribute('aria-pressed') === 'true';
+      btn.setAttribute('aria-pressed', String(!active));
+      btn.className = !active
+        ? 'w-11 h-6 rounded-full bg-primary p-0.5 flex justify-end transition-colors'
+        : 'w-11 h-6 rounded-full bg-surface-container-high p-0.5 flex justify-start transition-colors';
+      btn.firstElementChild.className = !active
+        ? 'w-5 h-5 rounded-full bg-on-primary'
+        : 'w-5 h-5 rounded-full bg-on-surface-variant';
+    }
+  </script>
+
+
+</body></html>

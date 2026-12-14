@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { LaunchScreen } from './src/screens/LaunchScreen';
+import { RootNavigator } from './src/navigation';
 import { ThemeProvider, colors } from './src/theme';
 
 export default function App() {
@@ -8,7 +8,7 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <StatusBar style="light" backgroundColor={colors.background} />
-        <LaunchScreen />
+        <RootNavigator />
       </ThemeProvider>
     </SafeAreaProvider>
   );
