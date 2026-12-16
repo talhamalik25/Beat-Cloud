@@ -12,6 +12,8 @@ export function MiniPlayer({ track, onPress }) {
   const {
     currentTrack,
     isPlaying,
+    isLoading,
+    playbackError,
     progress,
     isCurrentFavorite,
     togglePlayPause,
@@ -75,7 +77,7 @@ export function MiniPlayer({ track, onPress }) {
           </View>
         </Pressable>
         <Pressable
-          onPress={() => toggleFavorite(activeTrack.id)}
+          onPress={() => toggleFavorite(activeTrack)}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={
@@ -92,7 +94,15 @@ export function MiniPlayer({ track, onPress }) {
         <Pressable
           onPress={togglePlayPause}
           accessibilityRole="button"
-          accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
+          accessibilityLabel={
+            playbackError
+              ? 'Retry playback'
+              : isLoading
+                ? 'Loading audio'
+                : isPlaying
+                  ? 'Pause'
+                  : 'Play'
+          }
           style={({ pressed }) => [
             styles.playButton,
             {

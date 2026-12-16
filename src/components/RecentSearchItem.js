@@ -26,21 +26,36 @@ export function RecentSearchItem({ item, onPress, onRemove }) {
           pressed && styles.pressed,
         ]}
       >
-        <Image
-          source={
-            typeof item.artworkUrl === 'string'
-              ? { uri: item.artworkUrl }
-              : item.artworkUrl
-          }
-          style={[
-            styles.artwork,
-            {
-              borderRadius: isArtist ? radius.full : radius.thumb,
-              backgroundColor: colors.elevatedSurface,
-            },
-          ]}
-          resizeMode="cover"
-        />
+        {item.artworkUrl ? (
+          <Image
+            source={
+              typeof item.artworkUrl === 'string'
+                ? { uri: item.artworkUrl }
+                : item.artworkUrl
+            }
+            style={[
+              styles.artwork,
+              {
+                borderRadius: isArtist ? radius.full : radius.thumb,
+                backgroundColor: colors.elevatedSurface,
+              },
+            ]}
+            resizeMode="cover"
+          />
+        ) : (
+          <View
+            style={[
+              styles.artwork,
+              styles.searchIcon,
+              {
+                borderRadius: radius.full,
+                backgroundColor: colors.elevatedSurface,
+              },
+            ]}
+          >
+            <MaterialIcons name="history" size={20} color={colors.secondaryText} />
+          </View>
+        )}
         <View style={styles.meta}>
           <Text style={typography.titleMd} numberOfLines={1}>
             {item.title}
@@ -78,6 +93,10 @@ const styles = StyleSheet.create({
   artwork: {
     width: 44,
     height: 44,
+  },
+  searchIcon: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   meta: {
     flex: 1,

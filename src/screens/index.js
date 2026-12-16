@@ -6,6 +6,7 @@ export { HomeScreen } from './HomeScreen';
 export { LaunchScreen } from './LaunchScreen';
 export { LibraryScreen } from './LibraryScreen';
 export { OnboardingScreen } from './OnboardingScreen';
+export { PasswordRecoveryScreen } from './PasswordRecoveryScreen';
 export { PlaylistDetailsScreen } from './PlaylistDetailsScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { QueueScreen } from './QueueScreen';

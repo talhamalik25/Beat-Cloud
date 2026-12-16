@@ -10,6 +10,7 @@ import {
   getArtistTracks,
   getArtistTracksByHandle,
 } from '../lib/audius';
+import { followArtist, getFollowedArtistIds, unfollowArtist } from '../lib/favorites';
 import { useTheme } from '../theme';
 
 const HORIZONTAL_EDGES = ['left', 'right'];
@@ -24,9 +25,11 @@ export function ArtistProfileScreen({ navigation, route }) {
 
   const artistName = route?.params?.artistName ?? 'Kaelen Vance';
   const audiusArtist = route?.params?.audiusArtist ?? null;
+  const catalogArtistId = route?.params?.artistId ?? null;
 
   const [audiusSongs, setAudiusSongs] = useState([]);
   const [followingMap, setFollowingMap] = useState({});
+  const [followError, setFollowError] = useState(null);
   const [isShuffled, setIsShuffled] = useState(false);
 
   useEffect(() => {
@@ -53,16 +56,40 @@ export function ArtistProfileScreen({ navigation, route }) {
     };
   }, [audiusArtist]);
 
+  useEffect(() => {
+    let active = true;
+    getFollowedArtistIds()
+      .then((ids) => {
+        if (active) setFollowingMap(ids);
+      })
+      .catch((error) => {
+        if (active) {
+          setFollowError(
+            error instanceof Error ? error.message : 'Unable to load followed artists.'
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const artist = useMemo(() => {
     if (audiusArtist) {
       return {
-        id: audiusArtist.audiusId,
+        id: audiusArtist.id ?? `audius-user-${audiusArtist.audiusId}`,
         name: audiusArtist.title,
         avatarUrl: audiusArtist.artworkUrl,
-        listeners: `${(audiusArtist.followerCount ?? 0).toLocaleString()} followers`,
+        listeners:
+          audiusArtist.followerCount == null
+            ? null
+            : `${audiusArtist.followerCount.toLocaleString()} followers`,
         popularSongs: audiusSongs.map((song) => ({
           ...song,
-          plays: `${(song.playCount ?? 0).toLocaleString()} plays`,
+          plays:
+            song.playCount == null
+              ? 'Play count unavailable'
+              : `${song.playCount.toLocaleString()} plays`,
         })),
         albums: [],
         relatedArtists: [],
@@ -78,13 +105,33 @@ export function ArtistProfileScreen({ navigation, route }) {
     artist.popularSongs[0]?.id ?? null
   );
 
-  const isFollowing = Boolean(followingMap[artist.id]);
+  const followTarget = audiusArtist ?? catalogArtistId;
+  const followId =
+    audiusArtist?.id ??
+    (audiusArtist ? `audius-user-${audiusArtist.audiusId}` : catalogArtistId);
+  const isFollowing = Boolean(followingMap[followId]);
 
-  const handleToggleFollow = () => {
-    setFollowingMap((prev) => ({
-      ...prev,
-      [artist.id]: !prev[artist.id],
-    }));
+  const handleToggleFollow = async () => {
+    if (!followTarget) {
+      setFollowError('Following is available for catalog or Audius artists.');
+      return;
+    }
+    try {
+      if (isFollowing) {
+        await unfollowArtist(followTarget);
+      } else {
+        await followArtist(followTarget);
+      }
+      setFollowingMap((previous) => ({
+        ...previous,
+        [followId]: !isFollowing,
+      }));
+      setFollowError(null);
+    } catch (error) {
+      setFollowError(
+        error instanceof Error ? error.message : 'Unable to update followed artists.'
+      );
+    }
   };
 
   const handlePlayTopTrack = () => {
@@ -212,7 +259,9 @@ export function ArtistProfileScreen({ navigation, route }) {
             <Text style={[styles.artistDisplayName, { color: colors.primaryText }]}>
               {artist.name}
             </Text>
-            <Text style={typography.monoSm}>{artist.listeners}</Text>
+            {artist.listeners ? (
+              <Text style={typography.monoSm}>{artist.listeners}</Text>
+            ) : null}
           </View>
         </View>
 
@@ -231,8 +280,9 @@ export function ArtistProfileScreen({ navigation, route }) {
           <View style={styles.actionsRow}>
             <Pressable
               onPress={handleToggleFollow}
+              disabled={!followTarget}
               accessibilityRole="button"
-              accessibilityLabel={isFollowing ? 'Following artist' : 'Follow artist'}
+              accessibilityLabel={isFollowing ? 'Unfollow artist' : 'Follow artist'}
               style={({ pressed }) => [
                 styles.followBtn,
                 {
@@ -300,6 +350,11 @@ export function ArtistProfileScreen({ navigation, route }) {
               </Pressable>
             </View>
           </View>
+          {followError ? (
+            <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
+              {followError}
+            </Text>
+          ) : null}
 
           {/* Popular Songs */}
           <View style={{ gap: spacing.md }}>

@@ -6,7 +6,12 @@ import {
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NavigationDrawer } from '../components/NavigationDrawer';
-import { AuthScreen, OnboardingScreen, SplashScreen } from '../screens';
+import {
+  AuthScreen,
+  OnboardingScreen,
+  PasswordRecoveryScreen,
+  SplashScreen,
+} from '../screens';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme';
 import { NavigationDrawerProvider, useNavigationDrawer } from './DrawerContext';
@@ -81,7 +86,12 @@ function setOnboardingCompleted() {
  */
 export function RootNavigator() {
   const { colors } = useTheme();
-  const { session, isLoading: isAuthLoading, signOut } = useAuth();
+  const {
+    isPasswordRecovery,
+    session,
+    isLoading: isAuthLoading,
+    signOut,
+  } = useAuth();
   const [flowStep, setFlowStep] = useState('splash'); // 'splash' | 'onboarding' | 'main'
 
   const navigationTheme = useMemo(
@@ -109,12 +119,16 @@ export function RootNavigator() {
     setFlowStep('main');
   }, []);
 
-  const logout = useCallback(() => {
-    signOut().catch(() => {});
+  const logout = useCallback(async () => {
+    await signOut();
     setFlowStep('main');
   }, [signOut]);
 
   const authFlowValue = useMemo(() => ({ logout }), [logout]);
+
+  if (isPasswordRecovery) {
+    return <PasswordRecoveryScreen />;
+  }
 
   if (flowStep === 'splash') {
     return <SplashScreen onFinish={handleSplashFinish} />;

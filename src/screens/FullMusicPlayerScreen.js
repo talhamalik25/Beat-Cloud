@@ -17,12 +17,17 @@ export function FullMusicPlayerScreen({ navigation }) {
     currentTrack,
     sourceTitle,
     isPlaying,
+    isLoading,
+    playbackError,
     progress,
     elapsedSeconds,
+    durationLabel,
+    favoriteError,
     isShuffle,
     repeatMode,
     isCurrentFavorite,
     togglePlayPause,
+    retryPlayback,
     playNext,
     playPrevious,
     seekTo,
@@ -177,7 +182,7 @@ export function FullMusicPlayerScreen({ navigation }) {
             </View>
 
             <Pressable
-              onPress={() => toggleFavorite(currentTrack.id)}
+              onPress={() => toggleFavorite(currentTrack)}
               accessibilityRole="button"
               accessibilityLabel={
                 isCurrentFavorite ? 'Remove favorite' : 'Add to favorites'
@@ -197,6 +202,59 @@ export function FullMusicPlayerScreen({ navigation }) {
               />
             </Pressable>
           </View>
+
+          {favoriteError ? (
+            <Text
+              style={[
+                typography.bodySm,
+                styles.playbackStatus,
+                { color: colors.secondaryOrange },
+              ]}
+              accessibilityLiveRegion="assertive"
+            >
+              {favoriteError}
+            </Text>
+          ) : null}
+
+          {isLoading ? (
+            <Text
+              style={[
+                typography.bodySm,
+                styles.playbackStatus,
+                { color: colors.secondaryText },
+              ]}
+              accessibilityLiveRegion="polite"
+            >
+              Loading audio...
+            </Text>
+          ) : playbackError ? (
+            <View style={styles.playbackErrorRow}>
+              <Text
+                style={[
+                  typography.bodySm,
+                  styles.playbackErrorText,
+                  { color: colors.secondaryOrange },
+                ]}
+                accessibilityLiveRegion="assertive"
+              >
+                {playbackError}
+              </Text>
+              <Pressable
+                onPress={retryPlayback}
+                accessibilityRole="button"
+                accessibilityLabel="Retry playback"
+                style={({ pressed }) => [
+                  styles.retryButton,
+                  { borderColor: colors.primaryOrange, borderRadius: radius.full },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[typography.labelSm, { color: colors.primaryOrange }]}>
+                  Retry
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           {/* Progress Scrubber */}
           <View style={{ gap: spacing.xs }}>
@@ -243,7 +301,7 @@ export function FullMusicPlayerScreen({ navigation }) {
               <Text style={typography.monoSm}>
                 {formatSeconds(elapsedSeconds)}
               </Text>
-              <Text style={typography.monoSm}>{currentTrack.duration}</Text>
+              <Text style={typography.monoSm}>{durationLabel}</Text>
             </View>
           </View>
 
@@ -492,6 +550,24 @@ const styles = StyleSheet.create({
   metaText: {
     flex: 1,
     minWidth: 0,
+  },
+  playbackStatus: {
+    textAlign: 'center',
+  },
+  playbackErrorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  playbackErrorText: {
+    flex: 1,
+    textAlign: 'center',
+  },
+  retryButton: {
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   favButton: {
     width: 44,

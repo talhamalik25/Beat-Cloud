@@ -1,6 +1,8 @@
 import { MaterialIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -16,13 +18,10 @@ import {
   ScreenContainer,
   SectionHeader,
 } from '../components';
-import {
-  INITIAL_LIBRARY_ITEMS,
-  LIBRARY_FILTERS,
-  LIBRARY_RECENTLY_PLAYED,
-  LIBRARY_USER,
-  LIKED_SONGS_SUMMARY,
-} from '../data/libraryData';
+import { useAuth } from '../context/AuthContext';
+import { getUserLibrary } from '../lib/library';
+import { createPlaylist, uploadPlaylistCover } from '../lib/playlists';
+import { LIBRARY_FILTERS } from '../data/libraryData';
 import { useTheme } from '../theme';
 
 const TOP_EDGES = ['top', 'left', 'right'];
@@ -32,15 +31,24 @@ const TOP_EDGES = ['top', 'left', 'right'];
  */
 export function LibraryScreen({ navigation, route }) {
   const { colors, radius, spacing, typography } = useTheme();
+  const { user } = useAuth();
   const [selectedFilter, setSelectedFilter] = useState(
     route.params?.filter && LIBRARY_FILTERS.includes(route.params.filter)
       ? route.params.filter
       : 'All'
   );
   const [sortOrder, setSortOrder] = useState('Recent');
-  const [libraryItems, setLibraryItems] = useState(INITIAL_LIBRARY_ITEMS);
+  const [libraryData, setLibraryData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
+  const [newPlaylistDescription, setNewPlaylistDescription] = useState('');
+  const [newPlaylistIsPublic, setNewPlaylistIsPublic] = useState(false);
+  const [newPlaylistCover, setNewPlaylistCover] = useState(null);
+  const [createError, setCreateError] = useState(null);
+  const [isSavingPlaylist, setIsSavingPlaylist] = useState(false);
 
   useEffect(() => {
     const nextFilter = route.params?.filter;
@@ -48,6 +56,38 @@ export function LibraryScreen({ navigation, route }) {
       setSelectedFilter(nextFilter);
     }
   }, [route.params?.filter]);
+
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setLoadError(null);
+    getUserLibrary()
+      .then((data) => {
+        if (active) setLibraryData(data);
+      })
+      .catch((error) => {
+        if (active) {
+          setLoadError(
+            error instanceof Error ? error.message : 'Unable to load your library.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [retryCount, user?.id]);
+
+  const libraryItems = useMemo(
+    () => [
+      ...(libraryData?.playlists ?? []),
+      ...(libraryData?.albums ?? []),
+    ],
+    [libraryData]
+  );
 
   const filteredItems = useMemo(() => {
     const base = libraryItems.filter((item) => {
@@ -60,36 +100,105 @@ export function LibraryScreen({ navigation, route }) {
       return [...base].sort((a, b) => a.title.localeCompare(b.title));
     }
 
-    return [...base].sort((a, b) => a.order - b.order);
+    return [...base].sort(
+      (a, b) =>
+        new Date(b.savedAt ?? b.updatedAt ?? b.createdAt ?? 0).getTime() -
+        new Date(a.savedAt ?? a.updatedAt ?? a.createdAt ?? 0).getTime()
+    );
   }, [libraryItems, selectedFilter, sortOrder]);
 
   const handleToggleSort = () => {
     setSortOrder((prev) => (prev === 'Recent' ? 'A–Z' : 'Recent'));
   };
 
-  const handleCreatePlaylist = () => {
-    const trimmed = newPlaylistName.trim();
-    if (!trimmed) return;
+  const handlePickPlaylistCover = async () => {
+    setCreateError(null);
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setCreateError('Allow photo library access to choose a playlist cover.');
+        return;
+      }
 
-    const createdItem = {
-      id: `custom-${Date.now()}`,
-      title: trimmed,
-      subtitle: `Playlist · ${LIBRARY_USER.name} · 0 songs`,
-      type: 'playlist',
-      order: -libraryItems.length - 1,
-      artworkUrl: INITIAL_LIBRARY_ITEMS[0].artworkUrl,
-      description: 'Custom BeatCloud playlist.',
-    };
-
-    setLibraryItems((prev) => [createdItem, ...prev]);
-    setNewPlaylistName('');
-    setIsCreating(false);
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled) {
+        setNewPlaylistCover(result.assets[0]);
+      }
+    } catch (error) {
+      setCreateError(
+        error instanceof Error ? error.message : 'Unable to choose a cover image.'
+      );
+    }
   };
 
-  const openPlaylistDetails = (item) => {
+  const handleCreatePlaylist = async () => {
+    const trimmed = newPlaylistName.trim();
+    if (!trimmed) {
+      setCreateError('Enter a playlist name.');
+      return;
+    }
+
+    setIsSavingPlaylist(true);
+    setCreateError(null);
+    try {
+      const createdPlaylist = await createPlaylist({
+        title: trimmed,
+        description: newPlaylistDescription,
+        isPublic: newPlaylistIsPublic,
+      });
+      if (newPlaylistCover) {
+        try {
+          await uploadPlaylistCover(createdPlaylist.id, newPlaylistCover);
+        } catch (error) {
+          setRetryCount((current) => current + 1);
+          setNewPlaylistName('');
+          setNewPlaylistDescription('');
+          setNewPlaylistIsPublic(false);
+          setNewPlaylistCover(null);
+          setIsCreating(false);
+          setCreateError(
+            `Playlist created, but the cover could not be uploaded: ${
+              error instanceof Error ? error.message : 'upload failed'
+            }`
+          );
+          return;
+        }
+      }
+      setRetryCount((current) => current + 1);
+      setNewPlaylistName('');
+      setNewPlaylistDescription('');
+      setNewPlaylistIsPublic(false);
+      setNewPlaylistCover(null);
+      setIsCreating(false);
+    } catch (error) {
+      setCreateError(
+        error instanceof Error ? error.message : 'Unable to create the playlist.'
+      );
+    } finally {
+      setIsSavingPlaylist(false);
+    }
+  };
+
+  const openLibraryItem = (item) => {
+    if (item.type === 'album') {
+      navigation.navigate('Search', { query: item.title });
+      return;
+    }
+    if (item.type === 'artist') {
+      navigation.navigate('ArtistProfile', {
+        artistName: item.title,
+        artistId: item.audiusId ? undefined : item.id,
+        audiusArtist: item.audiusId ? item : undefined,
+      });
+      return;
+    }
     navigation.navigate('PlaylistDetails', {
       playlistId: item.id,
-      playlist: item,
     });
   };
 
@@ -108,12 +217,7 @@ export function LibraryScreen({ navigation, route }) {
         ]}
       >
         <View style={[styles.headerLeft, { gap: spacing.md }]}>
-          <Image
-            source={
-              typeof LIBRARY_USER.avatarUrl === 'string'
-                ? { uri: LIBRARY_USER.avatarUrl }
-                : LIBRARY_USER.avatarUrl
-            }
+          <View
             style={[
               styles.avatar,
               {
@@ -122,15 +226,28 @@ export function LibraryScreen({ navigation, route }) {
                 backgroundColor: colors.elevatedSurface,
               },
             ]}
-            resizeMode="cover"
-          />
-          <Text style={typography.headlineLgMobile} numberOfLines={1}>
-            Your Library
-          </Text>
+          >
+            <MaterialIcons
+              name="library-music"
+              size={20}
+              color={colors.primaryOrange}
+            />
+          </View>
+          <View style={styles.libraryHeading}>
+            <Text style={typography.headlineLgMobile} numberOfLines={1}>
+              Your Library
+            </Text>
+            <Text style={[typography.bodySm, { color: colors.secondaryText }]} numberOfLines={1}>
+              {user?.user_metadata?.display_name ?? user?.email ?? ''}
+            </Text>
+          </View>
         </View>
 
         <Pressable
-          onPress={() => setIsCreating((prev) => !prev)}
+          onPress={() => {
+            setIsCreating((prev) => !prev);
+            setCreateError(null);
+          }}
           accessibilityRole="button"
           accessibilityLabel="Create playlist"
           style={({ pressed }) => [
@@ -195,12 +312,86 @@ export function LibraryScreen({ navigation, route }) {
                 },
               ]}
             />
+            <TextInput
+              value={newPlaylistDescription}
+              onChangeText={setNewPlaylistDescription}
+              placeholder="Description (optional)"
+              placeholderTextColor={colors.secondaryText}
+              maxLength={500}
+              style={[
+                styles.createInput,
+                {
+                  color: colors.primaryText,
+                  backgroundColor: colors.elevatedSurface,
+                  borderColor: colors.border,
+                  borderRadius: radius.sm,
+                  paddingHorizontal: spacing.md,
+                },
+              ]}
+            />
+            {newPlaylistCover ? (
+              <Image
+                source={{ uri: newPlaylistCover.uri }}
+                style={styles.coverPreview}
+                resizeMode="cover"
+              />
+            ) : null}
+            <View style={[styles.createActions, { gap: spacing.sm }]}>
+              <Pressable
+                onPress={handlePickPlaylistCover}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.inlineBtn,
+                  {
+                    borderColor: colors.border,
+                    borderRadius: radius.full,
+                    backgroundColor: colors.elevatedSurface,
+                  },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[typography.labelSm, { color: colors.primaryText }]}>
+                  {newPlaylistCover ? 'Change cover' : 'Add cover'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setNewPlaylistIsPublic((current) => !current)}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: newPlaylistIsPublic }}
+                accessibilityLabel="Make playlist public"
+                style={({ pressed }) => [
+                  styles.inlineBtn,
+                  {
+                    borderColor: newPlaylistIsPublic
+                      ? colors.primaryOrange
+                      : colors.border,
+                    borderRadius: radius.full,
+                    backgroundColor: colors.elevatedSurface,
+                  },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[typography.labelSm, { color: colors.primaryText }]}>
+                  {newPlaylistIsPublic ? 'Public' : 'Private'}
+                </Text>
+              </Pressable>
+            </View>
+            {createError ? (
+              <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
+                {createError}
+              </Text>
+            ) : null}
             <View style={[styles.createActions, { gap: spacing.sm }]}>
               <Pressable
                 onPress={() => {
                   setIsCreating(false);
                   setNewPlaylistName('');
+                  setNewPlaylistDescription('');
+                  setNewPlaylistCover(null);
+                  setNewPlaylistIsPublic(false);
+                  setCreateError(null);
                 }}
+                disabled={isSavingPlaylist}
                 style={({ pressed }) => [
                   styles.inlineBtn,
                   {
@@ -216,7 +407,8 @@ export function LibraryScreen({ navigation, route }) {
                 </Text>
               </Pressable>
               <Pressable
-                onPress={handleCreatePlaylist}
+                onPress={() => void handleCreatePlaylist()}
+                disabled={isSavingPlaylist}
                 style={({ pressed }) => [
                   styles.inlineBtn,
                   {
@@ -228,11 +420,16 @@ export function LibraryScreen({ navigation, route }) {
                 ]}
               >
                 <Text style={[typography.labelSm, { color: colors.onPrimary }]}>
-                  Add
+                  {isSavingPlaylist ? 'Saving...' : 'Create'}
                 </Text>
               </Pressable>
             </View>
           </View>
+        ) : null}
+        {!isCreating && createError ? (
+          <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
+            {createError}
+          </Text>
         ) : null}
 
         {/* Filter & Sort Row */}
@@ -279,34 +476,94 @@ export function LibraryScreen({ navigation, route }) {
 
         {/* Liked Songs Highlight */}
         <LikedSongsCard
-          title={LIKED_SONGS_SUMMARY.title}
-          subtitle={LIKED_SONGS_SUMMARY.subtitle}
-          onPress={() => openPlaylistDetails(LIKED_SONGS_SUMMARY)}
+          title="Liked Songs"
+          subtitle={`Pinned · ${libraryData?.favoriteSongs.length ?? 0} songs`}
+          onPress={() =>
+            navigation.navigate('PlaylistDetails', { playlistId: 'liked-songs' })
+          }
         />
+        {libraryData?.unavailableFavoriteCount > 0 ? (
+          <Text style={[typography.bodySm, { color: colors.secondaryText }]}>
+            {libraryData.unavailableFavoriteCount} saved provider track(s) could not be loaded right now.
+          </Text>
+        ) : null}
+        {libraryData?.unavailableFollowedArtistCount > 0 ? (
+          <Text style={[typography.bodySm, { color: colors.secondaryText }]}>
+            {libraryData.unavailableFollowedArtistCount} followed provider artist(s) could not be loaded right now.
+          </Text>
+        ) : null}
 
         {/* User-Created Playlists & Saved Albums */}
         <View style={[styles.section, { gap: spacing.md }]}>
           <SectionHeader title="Playlists & Saved Albums" />
-          <View style={{ gap: spacing.sm }}>
-            {filteredItems.map((item) => (
-              <LibraryItemRow
-                key={item.id}
-                title={item.title}
-                subtitle={item.subtitle}
-                artworkUrl={item.artworkUrl}
-                showMore
-                onPress={() => openPlaylistDetails(item)}
-                onMorePress={() => openPlaylistDetails(item)}
-              />
-            ))}
-          </View>
+          {isLoading ? (
+            <ActivityIndicator color={colors.primaryOrange} />
+          ) : loadError ? (
+            <View style={[styles.libraryStatus, { gap: spacing.sm }]}>
+              <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
+                {loadError}
+              </Text>
+              <Pressable
+                onPress={() => setRetryCount((current) => current + 1)}
+                accessibilityRole="button"
+              >
+                <Text style={[typography.labelSm, { color: colors.primaryOrange }]}>
+                  Retry
+                </Text>
+              </Pressable>
+            </View>
+          ) : filteredItems.length > 0 ? (
+            <View style={{ gap: spacing.sm }}>
+              {filteredItems.map((item) => (
+                <LibraryItemRow
+                  key={`${item.type}-${item.id}`}
+                  title={item.title}
+                  subtitle={item.subtitle}
+                  artworkUrl={item.artworkUrl}
+                  showMore={item.type === 'playlist'}
+                  onPress={() => openLibraryItem(item)}
+                  onMorePress={() => openLibraryItem(item)}
+                />
+              ))}
+            </View>
+          ) : (
+            <Text style={typography.bodySm}>
+              {selectedFilter === 'Albums'
+                ? 'Saved albums will appear here.'
+                : 'Your playlists and saved albums will appear here.'}
+            </Text>
+          )}
+        </View>
+
+        {/* Followed Artists */}
+        <View style={[styles.section, { gap: spacing.md }]}>
+          <SectionHeader title="Followed Artists" />
+          {libraryData?.artists.length ? (
+            <View style={{ gap: spacing.sm }}>
+              {libraryData.artists.map((item) => (
+                <LibraryItemRow
+                  key={item.id}
+                  title={item.title}
+                  subtitle={item.subtitle}
+                  artworkUrl={item.artworkUrl}
+                  isArtist
+                  onPress={() => openLibraryItem(item)}
+                />
+              ))}
+            </View>
+          ) : (
+            <Text style={typography.bodySm}>
+              Artists you follow will appear here.
+            </Text>
+          )}
         </View>
 
         {/* Recently Played */}
         <View style={[styles.section, { gap: spacing.md }]}>
           <SectionHeader title="Recently Played" />
           <View style={{ gap: spacing.sm }}>
-            {LIBRARY_RECENTLY_PLAYED.map((item) => (
+            {libraryData?.recentlyPlayed?.length ? (
+              libraryData.recentlyPlayed.map((item) => (
               <LibraryItemRow
                 key={item.id}
                 title={item.title}
@@ -324,7 +581,12 @@ export function LibraryScreen({ navigation, route }) {
                   }
                 }}
               />
-            ))}
+              ))
+            ) : (
+              <Text style={typography.bodySm}>
+                Recently played tracks will appear here.
+              </Text>
+            )}
           </View>
         </View>
       </ScrollView>
@@ -348,6 +610,12 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  libraryHeading: {
+    flex: 1,
+    minWidth: 0,
   },
   createButton: {
     flexDirection: 'row',
@@ -365,6 +633,11 @@ const styles = StyleSheet.create({
     height: 42,
     borderWidth: 1,
     fontSize: 14,
+  },
+  coverPreview: {
+    width: 72,
+    height: 72,
+    borderRadius: 10,
   },
   createActions: {
     flexDirection: 'row',
@@ -395,6 +668,9 @@ const styles = StyleSheet.create({
   },
   section: {
     width: '100%',
+  },
+  libraryStatus: {
+    alignItems: 'flex-start',
   },
   pressed: {
     opacity: 0.85,

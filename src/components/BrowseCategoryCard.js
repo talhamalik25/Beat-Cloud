@@ -25,11 +25,13 @@ export function BrowseCategoryCard({ name, artworkUrl, active = false, onPress }
         pressed && styles.pressed,
       ]}
     >
-      <Image
-        source={typeof artworkUrl === 'string' ? { uri: artworkUrl } : artworkUrl}
-        style={StyleSheet.absoluteFillObject}
-        resizeMode="cover"
-      />
+      {artworkUrl ? (
+        <Image
+          source={typeof artworkUrl === 'string' ? { uri: artworkUrl } : artworkUrl}
+          style={StyleSheet.absoluteFillObject}
+          resizeMode="cover"
+        />
+      ) : null}
       <LinearGradient
         colors={[colors.background, 'rgba(10, 10, 10, 0.75)', 'transparent']}
         start={{ x: 0, y: 0.5 }}

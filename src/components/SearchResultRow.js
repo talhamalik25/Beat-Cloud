@@ -6,7 +6,13 @@ import { useTheme } from '../theme';
  * Search result row supporting songs, artists, and albums with artwork,
  * metadata, and a Play pill or chevron navigation indicator.
  */
-export function SearchResultRow({ item, isSelected = false, onPress }) {
+export function SearchResultRow({
+  item,
+  isSelected = false,
+  isSaved = false,
+  onPress,
+  onSave,
+}) {
   const { colors, radius, spacing, typography } = useTheme();
   const isSong = item.type === 'song';
   const isArtist = item.type === 'artist';
@@ -72,6 +78,23 @@ export function SearchResultRow({ item, isSelected = false, onPress }) {
             {isSelected ? 'Selected' : 'Play'}
           </Text>
         </View>
+      ) : item.type === 'album' && onSave ? (
+        <Pressable
+          onPress={(event) => {
+            event.stopPropagation?.();
+            onSave();
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={isSaved ? `Remove ${item.title} from library` : `Save ${item.title} to library`}
+          style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}
+        >
+          <MaterialIcons
+            name={isSaved ? 'bookmark' : 'bookmark-border'}
+            size={20}
+            color={isSaved ? colors.primaryOrange : colors.secondaryText}
+          />
+        </Pressable>
       ) : (
         <MaterialIcons
           name="chevron-right"
@@ -102,6 +125,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  saveButton: {
+    padding: 4,
   },
   pressed: {
     opacity: 0.85,

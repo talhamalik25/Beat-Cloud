@@ -24,20 +24,31 @@ const ALL_EDGES = ['top', 'right', 'bottom', 'left'];
  */
 export function AuthScreen() {
   const { colors, radius, spacing, typography } = useTheme();
-  const { signIn, signUp } = useAuth();
+  const {
+    authError,
+    clearAuthError,
+    requestPasswordReset,
+    resendVerification,
+    signIn,
+    signUp,
+  } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
   const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [verificationEmail, setVerificationEmail] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isSignup = mode === 'signup';
+  const isForgot = mode === 'forgot';
 
   const handleSwitchMode = (nextMode) => {
     setMode(nextMode);
     setNotice(null);
+    clearAuthError();
   };
 
   const handleSubmit = async () => {
@@ -54,8 +65,26 @@ export function AuthScreen() {
       setNotice('Please enter a valid email address.');
       return;
     }
-    if (!password || password.length < 6) {
-      setNotice('Password must be at least 6 characters.');
+    if (isForgot) {
+      setIsSubmitting(true);
+      setNotice(null);
+      try {
+        await requestPasswordReset(trimmedEmail);
+        setNotice('If an account exists for that email, a reset link has been sent.');
+      } catch (error) {
+        setNotice(error?.message ?? 'Could not send a password reset email.');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    if (isSignup && !/^[a-z0-9_]{3,30}$/.test(username.trim().toLowerCase())) {
+      setNotice('Username must be 3–30 letters, numbers, or underscores.');
+      return;
+    }
+    if (!password || password.length < 8) {
+      setNotice('Password must be at least 8 characters.');
       return;
     }
 
@@ -66,9 +95,11 @@ export function AuthScreen() {
         const { session: nextSession } = await signUp(
           trimmedEmail,
           password,
-          displayName.trim()
+          displayName.trim(),
+          username.trim().toLowerCase()
         );
         if (!nextSession) {
+          setVerificationEmail(trimmedEmail);
           setNotice('Account created. Check your email to confirm your account.');
         }
       } else {
@@ -82,7 +113,28 @@ export function AuthScreen() {
   };
 
   const handleForgotPassword = () => {
-    setNotice('Password reset is not configured yet.');
+    setMode('forgot');
+    setNotice(null);
+    clearAuthError();
+  };
+
+  const handleResendVerification = async () => {
+    const targetEmail = verificationEmail ?? email.trim();
+    if (!targetEmail) {
+      setNotice('Enter your email address first.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setNotice(null);
+    try {
+      await resendVerification(targetEmail);
+      setNotice('A new verification email has been sent.');
+    } catch (error) {
+      setNotice(error?.message ?? 'Could not resend the verification email.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleSocialPress = () => {
@@ -123,106 +175,138 @@ export function AuthScreen() {
 
             <View style={{ gap: spacing.xs }}>
               <Text style={typography.headlineLgMobile}>
-                {isSignup ? 'Create account' : 'Welcome back'}
+                {isForgot
+                  ? 'Reset password'
+                  : isSignup
+                    ? 'Create account'
+                    : 'Welcome back'}
               </Text>
               <Text style={[styles.subtitle, { color: colors.secondaryText }]}>
-                {isSignup
-                  ? 'Join BeatCloud to save playlists, liked songs, and charts.'
-                  : 'Sign in to sync your playlists, liked songs, and listening history.'}
+                {isForgot
+                  ? 'Enter your email and we’ll send a secure password reset link.'
+                  : isSignup
+                    ? 'Join BeatCloud to save playlists, liked songs, and charts.'
+                    : 'Sign in to sync your playlists, liked songs, and listening history.'}
               </Text>
             </View>
 
-            {/* Segmented Login / Sign Up Switcher */}
-            <View
-              style={[
-                styles.switcher,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderRadius: radius.full,
-                },
-              ]}
-            >
-              <Pressable
-                onPress={() => handleSwitchMode('login')}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: !isSignup }}
+            {!isForgot ? (
+              <View
                 style={[
-                  styles.switchTab,
+                  styles.switcher,
                   {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
                     borderRadius: radius.full,
-                    backgroundColor: !isSignup
-                      ? colors.primaryOrange
-                      : 'transparent',
                   },
                 ]}
               >
-                <Text
+                <Pressable
+                  onPress={() => handleSwitchMode('login')}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: !isSignup }}
                   style={[
-                    typography.button,
+                    styles.switchTab,
                     {
-                      color: !isSignup
-                        ? colors.onPrimary
-                        : colors.secondaryText,
+                      borderRadius: radius.full,
+                      backgroundColor: !isSignup
+                        ? colors.primaryOrange
+                        : 'transparent',
                     },
                   ]}
                 >
-                  Log In
-                </Text>
-              </Pressable>
+                  <Text
+                    style={[
+                      typography.button,
+                      {
+                        color: !isSignup
+                          ? colors.onPrimary
+                          : colors.secondaryText,
+                      },
+                    ]}
+                  >
+                    Log In
+                  </Text>
+                </Pressable>
 
-              <Pressable
-                onPress={() => handleSwitchMode('signup')}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isSignup }}
-                style={[
-                  styles.switchTab,
-                  {
-                    borderRadius: radius.full,
-                    backgroundColor: isSignup
-                      ? colors.primaryOrange
-                      : 'transparent',
-                  },
-                ]}
-              >
-                <Text
+                <Pressable
+                  onPress={() => handleSwitchMode('signup')}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isSignup }}
                   style={[
-                    typography.button,
+                    styles.switchTab,
                     {
-                      color: isSignup
-                        ? colors.onPrimary
-                        : colors.secondaryText,
+                      borderRadius: radius.full,
+                      backgroundColor: isSignup
+                        ? colors.primaryOrange
+                        : 'transparent',
                     },
                   ]}
                 >
-                  Sign Up
-                </Text>
-              </Pressable>
-            </View>
+                  <Text
+                    style={[
+                      typography.button,
+                      {
+                        color: isSignup
+                          ? colors.onPrimary
+                          : colors.secondaryText,
+                      },
+                    ]}
+                  >
+                    Sign Up
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
 
           {/* Auth Form */}
           <View style={[styles.formSection, { gap: spacing.lg }]}>
             {isSignup ? (
-              <View style={{ gap: spacing.xs }}>
-                <Text style={typography.button}>Display name</Text>
-                <TextInput
-                  value={displayName}
-                  onChangeText={setDisplayName}
-                  placeholder="Alex Rivera"
-                  placeholderTextColor={colors.secondaryText}
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                      borderRadius: radius.md,
-                      color: colors.primaryText,
-                      paddingHorizontal: spacing.lg,
-                    },
-                  ]}
-                />
-              </View>
+              <>
+                <View style={{ gap: spacing.xs }}>
+                  <Text style={typography.button}>Display name</Text>
+                  <TextInput
+                    value={displayName}
+                    onChangeText={setDisplayName}
+                    placeholder="Your name"
+                    placeholderTextColor={colors.secondaryText}
+                    maxLength={80}
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        borderRadius: radius.md,
+                        color: colors.primaryText,
+                        paddingHorizontal: spacing.lg,
+                      },
+                    ]}
+                  />
+                </View>
+                <View style={{ gap: spacing.xs }}>
+                  <Text style={typography.button}>Username</Text>
+                  <TextInput
+                    value={username}
+                    onChangeText={setUsername}
+                    placeholder="alex_rivera"
+                    placeholderTextColor={colors.secondaryText}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    maxLength={30}
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        borderRadius: radius.md,
+                        color: colors.primaryText,
+                        paddingHorizontal: spacing.lg,
+                      },
+                    ]}
+                  />
+                </View>
+              </>
             ) : null}
 
             <View style={{ gap: spacing.xs }}>
@@ -248,71 +332,91 @@ export function AuthScreen() {
               />
             </View>
 
-            <View style={{ gap: spacing.xs }}>
-              <View style={styles.passwordLabelRow}>
-                <Text style={typography.button}>Password</Text>
-                <Pressable
-                  onPress={handleForgotPassword}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Forgot password"
-                >
-                  <Text
-                    style={[
-                      typography.labelSm,
-                      { color: colors.primaryOrange },
-                    ]}
-                  >
-                    Forgot password?
-                  </Text>
-                </Pressable>
-              </View>
+            {!isForgot ? (
+              <View style={{ gap: spacing.xs }}>
+                <View style={styles.passwordLabelRow}>
+                  <Text style={typography.button}>Password</Text>
+                  {!isSignup ? (
+                    <Pressable
+                      onPress={handleForgotPassword}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Forgot password"
+                    >
+                      <Text
+                        style={[
+                          typography.labelSm,
+                          { color: colors.primaryOrange },
+                        ]}
+                      >
+                        Forgot password?
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
 
-              <View
-                style={[
-                  styles.passwordInputWrapper,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                    borderRadius: radius.md,
-                  },
-                ]}
-              >
-                <TextInput
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="Enter your password"
-                  placeholderTextColor={colors.secondaryText}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
+                <View
                   style={[
-                    styles.passwordInput,
+                    styles.passwordInputWrapper,
                     {
-                      color: colors.primaryText,
-                      paddingLeft: spacing.lg,
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderRadius: radius.md,
                     },
                   ]}
-                />
-                <Pressable
-                  onPress={() => setShowPassword((prev) => !prev)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Toggle password visibility"
-                  style={styles.eyeButton}
                 >
-                  <MaterialIcons
-                    name={showPassword ? 'visibility-off' : 'visibility'}
-                    size={20}
-                    color={colors.secondaryText}
+                  <TextInput
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="Enter your password"
+                    placeholderTextColor={colors.secondaryText}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    style={[
+                      styles.passwordInput,
+                      {
+                        color: colors.primaryText,
+                        paddingLeft: spacing.lg,
+                      },
+                    ]}
                   />
-                </Pressable>
+                  <Pressable
+                    onPress={() => setShowPassword((prev) => !prev)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Toggle password visibility"
+                    style={styles.eyeButton}
+                  >
+                    <MaterialIcons
+                      name={showPassword ? 'visibility-off' : 'visibility'}
+                      size={20}
+                      color={colors.secondaryText}
+                    />
+                  </Pressable>
+                </View>
               </View>
-            </View>
+            ) : null}
 
             {notice ? (
               <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
                 {notice}
               </Text>
+            ) : null}
+            {authError ? (
+              <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
+                {authError}
+              </Text>
+            ) : null}
+            {verificationEmail ? (
+              <Pressable
+                onPress={handleResendVerification}
+                disabled={isSubmitting}
+                accessibilityRole="button"
+              >
+                <Text style={[typography.labelSm, { color: colors.primaryOrange }]}>
+                  Resend verification email
+                </Text>
+              </Pressable>
             ) : null}
 
             <Pressable
@@ -321,7 +425,11 @@ export function AuthScreen() {
               accessibilityRole="button"
               accessibilityState={{ disabled: isSubmitting }}
               accessibilityLabel={
-                isSignup ? 'Create BeatCloud Account' : 'Sign In to BeatCloud'
+                isForgot
+                  ? 'Send password reset link'
+                  : isSignup
+                    ? 'Create BeatCloud Account'
+                    : 'Sign In to BeatCloud'
               }
               style={({ pressed }) => [
                 styles.submitBtn,
@@ -338,71 +446,86 @@ export function AuthScreen() {
               <Text style={[typography.button, { color: colors.onPrimary }]}>
                 {isSubmitting
                   ? 'Please wait…'
-                  : isSignup
-                    ? 'Create BeatCloud Account'
-                    : 'Sign In to BeatCloud'}
+                  : isForgot
+                    ? 'Send Reset Link'
+                    : isSignup
+                      ? 'Create BeatCloud Account'
+                      : 'Sign In to BeatCloud'}
               </Text>
             </Pressable>
 
-            {/* Divider */}
-            <View style={[styles.dividerRow, { gap: spacing.md }]}>
-              <View
-                style={[styles.dividerLine, { backgroundColor: colors.border }]}
-              />
-              <Text style={typography.bodySm}>or continue with</Text>
-              <View
-                style={[styles.dividerLine, { backgroundColor: colors.border }]}
-              />
-            </View>
-
-            {/* Social Login Options */}
-            <View style={[styles.socialGrid, { gap: spacing.md }]}>
+            {isForgot ? (
               <Pressable
-                onPress={handleSocialPress}
+                onPress={() => handleSwitchMode('login')}
                 accessibilityRole="button"
-                accessibilityLabel="Continue with Apple"
-                style={({ pressed }) => [
-                  styles.socialBtn,
-                  {
-                    backgroundColor: colors.elevatedSurface,
-                    borderColor: colors.border,
-                    borderRadius: radius.full,
-                    gap: spacing.sm,
-                  },
-                  pressed && { backgroundColor: colors.surfaceHigh },
-                ]}
               >
-                <MaterialIcons
-                  name="phone-iphone"
-                  size={20}
-                  color={colors.primaryText}
-                />
-                <Text style={typography.button}>Apple</Text>
+                <Text style={[typography.labelSm, { color: colors.primaryOrange }]}>
+                  Back to sign in
+                </Text>
               </Pressable>
+            ) : null}
 
-              <Pressable
-                onPress={handleSocialPress}
-                accessibilityRole="button"
-                accessibilityLabel="Continue with Google"
-                style={({ pressed }) => [
-                  styles.socialBtn,
-                  {
-                    backgroundColor: colors.elevatedSurface,
-                    borderColor: colors.border,
-                    borderRadius: radius.full,
-                    gap: spacing.sm,
-                  },
-                  pressed && { backgroundColor: colors.surfaceHigh },
-                ]}
-              >
-                <MaterialIcons
-                  name="language"
-                  size={20}
-                  color={colors.primaryText}
-                />
-                <Text style={typography.button}>Google</Text>
-              </Pressable>
-            </View>
+            {!isForgot ? (
+              <>
+                <View style={[styles.dividerRow, { gap: spacing.md }]}>
+                  <View
+                    style={[styles.dividerLine, { backgroundColor: colors.border }]}
+                  />
+                  <Text style={typography.bodySm}>or continue with</Text>
+                  <View
+                    style={[styles.dividerLine, { backgroundColor: colors.border }]}
+                  />
+                </View>
+
+                <View style={[styles.socialGrid, { gap: spacing.md }]}>
+                  <Pressable
+                    onPress={handleSocialPress}
+                    accessibilityRole="button"
+                    accessibilityLabel="Continue with Apple"
+                    style={({ pressed }) => [
+                      styles.socialBtn,
+                      {
+                        backgroundColor: colors.elevatedSurface,
+                        borderColor: colors.border,
+                        borderRadius: radius.full,
+                        gap: spacing.sm,
+                      },
+                      pressed && { backgroundColor: colors.surfaceHigh },
+                    ]}
+                  >
+                    <MaterialIcons
+                      name="phone-iphone"
+                      size={20}
+                      color={colors.primaryText}
+                    />
+                    <Text style={typography.button}>Apple</Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleSocialPress}
+                    accessibilityRole="button"
+                    accessibilityLabel="Continue with Google"
+                    style={({ pressed }) => [
+                      styles.socialBtn,
+                      {
+                        backgroundColor: colors.elevatedSurface,
+                        borderColor: colors.border,
+                        borderRadius: radius.full,
+                        gap: spacing.sm,
+                      },
+                      pressed && { backgroundColor: colors.surfaceHigh },
+                    ]}
+                  >
+                    <MaterialIcons
+                      name="language"
+                      size={20}
+                      color={colors.primaryText}
+                    />
+                    <Text style={typography.button}>Google</Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : null}
           </View>
 
           <Text style={[typography.bodySm, styles.footerText]}>

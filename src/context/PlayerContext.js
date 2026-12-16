@@ -1,20 +1,22 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_PLAYLIST_TRACKS } from '../data/libraryData';
+import { getFavoriteIds, toggleFavorite as toggleSavedFavorite } from '../lib/favorites';
+import { resolvePlayableStream } from '../lib/musicProviders';
+import { supabase } from '../lib/supabase';
 
 const PlayerContext = createContext(null);
 
 function parseDurationToSeconds(durationStr) {
-  if (!durationStr || typeof durationStr !== 'string') return 228;
-  const parts = durationStr.split(':').map(Number);
-  if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) {
-    return 228;
+  if (typeof durationStr !== 'string' || !/^\d+:[0-5]\d$/.test(durationStr)) {
+    return null;
   }
-  return parts[0] * 60 + parts[1];
+  const [minutes, seconds] = durationStr.split(':').map(Number);
+  return minutes * 60 + seconds;
 }
 
 export function formatSeconds(totalSeconds) {
-  const safe = Math.max(0, Math.round(totalSeconds));
+  const safe = Math.max(0, Math.round(Number(totalSeconds) || 0));
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
@@ -34,53 +36,147 @@ export function PlayerProvider({ children }) {
   const [history, setHistory] = useState([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [isResolvingStream, setIsResolvingStream] = useState(false);
+  const [streamUrl, setStreamUrl] = useState(null);
+  const [playbackError, setPlaybackError] = useState(null);
+  const [favoriteError, setFavoriteError] = useState(null);
+  const [retryToken, setRetryToken] = useState(0);
   const [isShuffle, setIsShuffle] = useState(true);
   const [repeatMode, setRepeatMode] = useState('off'); // 'off' | 'all' | 'one'
-  const [favoriteIds, setFavoriteIds] = useState({
-    [INITIAL_TRACK.id]: true,
-    'song-1': true,
-  });
+  const [favoriteIds, setFavoriteIds] = useState({});
 
-  const durationSeconds = parseDurationToSeconds(currentTrack?.duration);
-  const elapsedSeconds = Math.round(progress * durationSeconds);
   const player = useAudioPlayer(null);
   const playerStatus = useAudioPlayerStatus(player);
+  const trackDuration = Number(currentTrack?.durationSeconds);
+  const parsedDuration = parseDurationToSeconds(currentTrack?.duration);
+  const durationSeconds =
+    currentTrack?.durationSeconds != null &&
+    Number.isFinite(trackDuration) &&
+    trackDuration >= 0
+      ? trackDuration
+      : Number.isFinite(playerStatus?.duration) && playerStatus.duration > 0
+        ? playerStatus.duration
+        : parsedDuration ?? 0;
+  const elapsedSeconds = Math.round(progress * durationSeconds);
 
   useEffect(() => {
     setAudioModeAsync({
       playsInSilentMode: true,
       shouldPlayInBackground: true,
       interruptionMode: 'mixWithOthers',
-    }).catch(() => {});
+    }).catch((error) => {
+      console.error('Unable to configure audio playback', error);
+      setPlaybackError('Audio playback could not be initialized.');
+      setIsPlaying(false);
+    });
   }, []);
 
   useEffect(() => {
-    const source = currentTrack?.streamUrl ??
-      (currentTrack?.audiusId
-        ? `https://api.audius.co/v1/tracks/${encodeURIComponent(currentTrack.audiusId)}/stream`
-        : null);
+    let active = true;
+    let loadTimer;
+    const loadFavorites = async () => {
+      try {
+        const ids = await getFavoriteIds();
+        if (active) {
+          setFavoriteIds(ids);
+          setFavoriteError(null);
+        }
+      } catch (error) {
+        if (active) {
+          console.error('Unable to load saved favorites', error);
+          setFavoriteError(
+            error instanceof Error
+              ? error.message
+              : 'Unable to load saved favorites.'
+          );
+        }
+      }
+    };
 
-    if (!source) {
-      setIsPlaying(false);
-      return;
-    }
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        setFavoriteIds({});
+        setFavoriteError(null);
+        return;
+      }
+      loadTimer = setTimeout(() => {
+        void loadFavorites();
+      }, 0);
+    });
 
-    player.replace(source);
-  }, [currentTrack?.audiusId, currentTrack?.streamUrl, player]);
+    void loadFavorites();
+    return () => {
+      active = false;
+      if (loadTimer) clearTimeout(loadTimer);
+      subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
-    if (isPlaying) {
+    let active = true;
+    setPlaybackError(null);
+    setStreamUrl(null);
+    if (!currentTrack) {
+      setIsResolvingStream(false);
+      setIsPlaying(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setIsResolvingStream(true);
+    resolvePlayableStream(currentTrack)
+      .then((source) => {
+        if (!active) return;
+        setStreamUrl(source);
+        player.replace(source);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setPlaybackError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load audio for this track.'
+        );
+        setIsPlaying(false);
+      })
+      .finally(() => {
+        if (active) setIsResolvingStream(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentTrack, player, retryToken]);
+
+  useEffect(() => {
+    if (!streamUrl || !playerStatus.isLoaded) return;
+    if (isPlaying && !playbackError) {
       player.play();
     } else {
       player.pause();
     }
-  }, [isPlaying, player]);
+  }, [isPlaying, playbackError, player, playerStatus.isLoaded, streamUrl]);
+
+  useEffect(() => {
+    if (!playerStatus.error) return;
+    setPlaybackError(playerStatus.error);
+    setIsPlaying(false);
+  }, [playerStatus.error]);
 
   useEffect(() => {
     if (playerStatus.duration > 0) {
       setProgress(playerStatus.currentTime / playerStatus.duration);
     }
   }, [playerStatus.currentTime, playerStatus.duration]);
+
+  const retryPlayback = useCallback(() => {
+    setPlaybackError(null);
+    setIsPlaying(true);
+    setRetryToken((token) => token + 1);
+  }, []);
 
   const selectTrack = useCallback((track, upcomingTracks, nextSourceTitle) => {
     if (!track) return;
@@ -101,15 +197,24 @@ export function PlayerProvider({ children }) {
   }, []);
 
   const togglePlayPause = useCallback(() => {
+    if (playbackError) {
+      retryPlayback();
+      return;
+    }
     setIsPlaying((prev) => !prev);
-  }, []);
+  }, [playbackError, retryPlayback]);
 
   const seekTo = useCallback((ratio) => {
     const clamped = Math.max(0, Math.min(1, ratio));
-    setProgress(clamped);
     const targetSeconds = clamped * durationSeconds;
-    player.seekTo(targetSeconds).catch(() => {});
-  }, [durationSeconds, player]);
+    if (durationSeconds <= 0 || !playerStatus.isLoaded) return;
+    setProgress(clamped);
+    player.seekTo(targetSeconds).catch((error) => {
+      setPlaybackError(
+        error instanceof Error ? error.message : 'Unable to seek in this track.'
+      );
+    });
+  }, [durationSeconds, player, playerStatus.isLoaded]);
 
   const toggleShuffle = useCallback(() => {
     setIsShuffle((prev) => !prev);
@@ -124,22 +229,44 @@ export function PlayerProvider({ children }) {
   }, []);
 
   const toggleFavorite = useCallback(
-    (trackId) => {
-      const targetId = trackId ?? currentTrack?.id;
-      if (!targetId) return;
-      setFavoriteIds((prev) => ({
-        ...prev,
-        [targetId]: !prev[targetId],
-      }));
+    async (trackOrId) => {
+      const targetTrack =
+        typeof trackOrId === 'object'
+          ? trackOrId
+          : currentTrack?.id === trackOrId
+            ? currentTrack
+            : null;
+      if (!targetTrack) {
+        setFavoriteError('Choose a valid track to favorite.');
+        return;
+      }
+
+      try {
+        const isFavorite = await toggleSavedFavorite(targetTrack);
+        setFavoriteIds((prev) => ({
+          ...prev,
+          [targetTrack.id]: isFavorite,
+        }));
+        setFavoriteError(null);
+      } catch (error) {
+        console.error('Unable to update favorite', error);
+        setFavoriteError(
+          error instanceof Error ? error.message : 'Unable to update favorite.'
+        );
+      }
     },
-    [currentTrack?.id]
+    [currentTrack]
   );
 
   const playNext = useCallback(() => {
     if (repeatMode === 'one') {
       setProgress(0);
       setIsPlaying(true);
-      player.seekTo(0).catch(() => {});
+      player.seekTo(0).catch((error) => {
+        setPlaybackError(
+          error instanceof Error ? error.message : 'Unable to restart this track.'
+        );
+      });
       return;
     }
 
@@ -243,12 +370,20 @@ export function PlayerProvider({ children }) {
       progress,
       elapsedSeconds,
       durationSeconds,
+      durationLabel: durationSeconds > 0 ? formatSeconds(durationSeconds) : '--:--',
+      isLoading:
+        isResolvingStream ||
+        (Boolean(streamUrl) && !playerStatus.isLoaded && !playbackError),
+      playbackError,
+      favoriteError,
       isShuffle,
       repeatMode,
       isCurrentFavorite: Boolean(favoriteIds[currentTrack?.id]),
       favoriteIds,
+      favoriteError,
       selectTrack,
       togglePlayPause,
+      retryPlayback,
       playNext,
       playPrevious,
       seekTo,
@@ -267,8 +402,11 @@ export function PlayerProvider({ children }) {
       durationSeconds,
       elapsedSeconds,
       favoriteIds,
+      isResolvingStream,
       isPlaying,
       isShuffle,
+      playbackError,
+      playerStatus.isLoaded,
       moveQueueItemUp,
       playNext,
       playPrevious,
@@ -279,10 +417,12 @@ export function PlayerProvider({ children }) {
       seekTo,
       selectQueueTrack,
       selectTrack,
+      streamUrl,
       sourceTitle,
       toggleFavorite,
       togglePlayPause,
       toggleShuffle,
+      retryPlayback,
     ]
   );
 

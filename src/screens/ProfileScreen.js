@@ -1,19 +1,44 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { ScreenContainer } from '../components';
-import { EQUALIZER_PRESETS, USER_SETTINGS_PROFILE } from '../data/phase7Data';
+import { EQUALIZER_PRESETS } from '../data/phase7Data';
+import { useAuth } from '../context/AuthContext';
 import { useAuthFlow } from '../navigation/RootNavigator';
+import {
+  getProfile,
+  updateProfile,
+  uploadProfileAvatar,
+} from '../lib/profiles';
 import { useTheme } from '../theme';
 
 const TOP_EDGES = ['top', 'left', 'right'];
+const DEFAULT_PREFERENCES = {
+  losslessEnabled: true,
+  equalizerPreset: EQUALIZER_PRESETS[0],
+  newReleasesEnabled: true,
+  chartDigestEnabled: false,
+};
 
-function TogglePill({ enabled, onToggle, accessibilityLabel }) {
+function TogglePill({ enabled, onToggle, accessibilityLabel, disabled = false }) {
   const { colors, radius } = useTheme();
 
   return (
     <Pressable
       onPress={onToggle}
+      disabled={disabled}
       accessibilityRole="switch"
       accessibilityState={{ checked: enabled }}
       accessibilityLabel={accessibilityLabel}
@@ -24,6 +49,7 @@ function TogglePill({ enabled, onToggle, accessibilityLabel }) {
           backgroundColor: enabled ? colors.primaryOrange : colors.surfaceHigh,
           justifyContent: enabled ? 'flex-end' : 'flex-start',
         },
+        disabled && styles.disabled,
       ]}
     >
       <View
@@ -44,14 +70,170 @@ function TogglePill({ enabled, onToggle, accessibilityLabel }) {
  */
 export function ProfileScreen() {
   const { colors, radius, spacing, typography } = useTheme();
+  const { deleteAccount, user } = useAuth();
   const { logout } = useAuthFlow();
-  const [losslessEnabled, setLosslessEnabled] = useState(true);
-  const [eqIndex, setEqIndex] = useState(0);
-  const [newReleasesEnabled, setNewReleasesEnabled] = useState(true);
-  const [chartDigestEnabled, setChartDigestEnabled] = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
+  const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
+  const [isLoading, setIsLoading] = useState(true);
+  const [profileLoadError, setProfileLoadError] = useState(null);
+  const [profileRetryCount, setProfileRetryCount] = useState(0);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isSavingPreferences, setIsSavingPreferences] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [notice, setNotice] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setProfileLoadError(null);
+    setNotice(null);
+
+    getProfile(user.id)
+      .then((nextProfile) => {
+        if (cancelled) return;
+        setProfile(nextProfile);
+        setDisplayName(nextProfile.display_name ?? '');
+        setUsername(nextProfile.username ?? '');
+        setPreferences({
+          ...DEFAULT_PREFERENCES,
+          ...(nextProfile.preferences ?? {}),
+        });
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setProfileLoadError(error?.message ?? 'Could not load your profile.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [profileRetryCount, user.id]);
+
+  const handleSaveProfile = async () => {
+    setIsSavingProfile(true);
+    setNotice(null);
+    try {
+      await updateProfile(user.id, { displayName, username });
+      setProfile(await getProfile(user.id));
+      setNotice('Profile saved.');
+    } catch (error) {
+      setNotice(
+        error?.code === '23505'
+          ? 'That username is already taken.'
+          : error?.message ?? 'Could not save your profile.'
+      );
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
+
+  const handlePickAvatar = async () => {
+    setNotice(null);
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setNotice('Allow photo library access to choose a profile image.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (result.canceled) return;
+
+      setIsUploadingAvatar(true);
+      const avatarDisplayUrl = await uploadProfileAvatar(
+        user.id,
+        result.assets[0]
+      );
+      setProfile((current) => ({
+        ...current,
+        avatar_url: `${user.id}/avatar`,
+        avatarDisplayUrl,
+      }));
+      setNotice('Profile image updated.');
+    } catch (error) {
+      setNotice(error?.message ?? 'Could not update your profile image.');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const savePreference = async (updates) => {
+    const nextPreferences = { ...preferences, ...updates };
+    setPreferences(nextPreferences);
+    setIsSavingPreferences(true);
+    setNotice(null);
+    try {
+      await updateProfile(user.id, { preferences: nextPreferences });
+    } catch (error) {
+      setPreferences(preferences);
+      setNotice(error?.message ?? 'Could not save this setting.');
+    } finally {
+      setIsSavingPreferences(false);
+    }
+  };
 
   const handleCycleEq = () => {
-    setEqIndex((prev) => (prev + 1) % EQUALIZER_PRESETS.length);
+    const currentIndex = EQUALIZER_PRESETS.indexOf(
+      preferences.equalizerPreset
+    );
+    const nextPreset =
+      EQUALIZER_PRESETS[(currentIndex + 1) % EQUALIZER_PRESETS.length];
+    void savePreference({ equalizerPreset: nextPreset });
+  };
+
+  const handleLogout = async () => {
+    setNotice(null);
+    try {
+      await logout();
+    } catch (error) {
+      setNotice(error?.message ?? 'Could not log out. Please try again.');
+    }
+  };
+
+  const confirmDeleteAccount = () => {
+    const runDeletion = async () => {
+      setIsDeletingAccount(true);
+      setNotice(null);
+      try {
+        await deleteAccount();
+      } catch (error) {
+        setNotice(error?.message ?? 'Could not delete the account.');
+      } finally {
+        setIsDeletingAccount(false);
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm('Permanently delete your BeatCloud account?')) {
+        void runDeletion();
+      }
+      return;
+    }
+
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your account and its profile data.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete account',
+          style: 'destructive',
+          onPress: () => void runDeletion(),
+        },
+      ]
+    );
   };
 
   return (
@@ -68,34 +250,49 @@ export function ProfileScreen() {
           },
         ]}
       >
-        <Image
-          source={
-            typeof USER_SETTINGS_PROFILE.avatarUrl === 'string'
-              ? { uri: USER_SETTINGS_PROFILE.avatarUrl }
-              : USER_SETTINGS_PROFILE.avatarUrl
-          }
-          style={[
-            styles.avatar,
+        <Pressable
+          onPress={handlePickAvatar}
+          disabled={isUploadingAvatar}
+          accessibilityRole="button"
+          accessibilityLabel="Choose profile image"
+          style={({ pressed }) => [
+            styles.avatarButton,
             {
               borderRadius: radius.full,
               borderColor: colors.primaryOrange,
               backgroundColor: colors.elevatedSurface,
             },
+            pressed && styles.pressed,
           ]}
-          resizeMode="cover"
-        />
+        >
+          {profile?.avatarDisplayUrl ? (
+            <Image
+              source={{ uri: profile.avatarDisplayUrl }}
+              style={styles.avatar}
+              resizeMode="cover"
+            />
+          ) : isUploadingAvatar ? (
+            <ActivityIndicator color={colors.primaryOrange} />
+          ) : (
+            <MaterialIcons
+              name="person"
+              size={32}
+              color={colors.secondaryText}
+            />
+          )}
+        </Pressable>
         <View style={styles.headerMeta}>
           <Text style={typography.headlineLgMobile} numberOfLines={1}>
-            {USER_SETTINGS_PROFILE.name}
+            {profile?.display_name || 'Your profile'}
           </Text>
           <Text style={typography.bodySm} numberOfLines={1}>
-            {USER_SETTINGS_PROFILE.handle}
+            {profile?.username ? `@${profile.username}` : 'Add a username'}
           </Text>
           <Text
             style={[typography.bodySm, { color: colors.primaryOrange }]}
             numberOfLines={1}
           >
-            {USER_SETTINGS_PROFILE.email}
+            {user.email}
           </Text>
         </View>
       </View>
@@ -111,38 +308,101 @@ export function ProfileScreen() {
           },
         ]}
       >
-        {/* Listening Statistics */}
-        <View style={[styles.statsGrid, { gap: spacing.sm }]}>
-          {USER_SETTINGS_PROFILE.stats.map((stat) => (
-            <View
-              key={stat.id}
-              style={[
-                styles.statCard,
-                {
-                  backgroundColor: colors.elevatedSurface,
-                  borderColor: colors.border,
-                  borderRadius: radius.md,
-                  padding: spacing.md,
-                  gap: spacing.xs,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  typography.sectionHeading,
-                  {
-                    color: stat.accent
-                      ? colors.primaryOrange
-                      : colors.primaryText,
-                    fontVariant: ['tabular-nums'],
-                  },
-                ]}
-              >
-                {stat.value}
+        <View style={{ gap: spacing.sm }}>
+          <Text style={[typography.labelSm, styles.sectionTitle, { color: colors.secondaryText }]}>
+            Profile details
+          </Text>
+          <View
+            style={[
+              styles.groupCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: radius.md,
+                padding: spacing.md,
+                gap: spacing.md,
+              },
+            ]}
+          >
+            {isLoading ? (
+              <ActivityIndicator color={colors.primaryOrange} />
+            ) : profileLoadError ? (
+              <>
+                <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
+                  {profileLoadError}
+                </Text>
+                <Pressable
+                  onPress={() => setProfileRetryCount((count) => count + 1)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Retry loading profile"
+                >
+                  <Text style={[typography.labelSm, { color: colors.primaryOrange }]}>
+                    Retry
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <TextInput
+                  value={displayName}
+                  onChangeText={setDisplayName}
+                  placeholder="Display name"
+                  placeholderTextColor={colors.secondaryText}
+                  maxLength={80}
+                  style={[
+                    styles.profileInput,
+                    {
+                      backgroundColor: colors.elevatedSurface,
+                      borderColor: colors.border,
+                      borderRadius: radius.sm,
+                      color: colors.primaryText,
+                      paddingHorizontal: spacing.md,
+                    },
+                  ]}
+                />
+                <TextInput
+                  value={username}
+                  onChangeText={setUsername}
+                  placeholder="Username (optional)"
+                  placeholderTextColor={colors.secondaryText}
+                  autoCapitalize="none"
+                  maxLength={30}
+                  style={[
+                    styles.profileInput,
+                    {
+                      backgroundColor: colors.elevatedSurface,
+                      borderColor: colors.border,
+                      borderRadius: radius.sm,
+                      color: colors.primaryText,
+                      paddingHorizontal: spacing.md,
+                    },
+                  ]}
+                />
+                <Pressable
+                  onPress={handleSaveProfile}
+                  disabled={isSavingProfile}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.saveButton,
+                    {
+                      backgroundColor: colors.primaryOrange,
+                      borderRadius: radius.full,
+                    },
+                    (pressed || isSavingProfile) && styles.pressed,
+                  ]}
+                >
+                  <Text style={[typography.button, { color: colors.onPrimary }]}>
+                    {isSavingProfile ? 'Saving…' : 'Save profile'}
+                  </Text>
+                </Pressable>
+              </>
+            )}
+            {notice ? (
+              <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
+                {notice}
               </Text>
-              <Text style={typography.bodySm}>{stat.label}</Text>
-            </View>
-          ))}
+            ) : null}
+          </View>
         </View>
 
         {/* Theme Preferences */}
@@ -222,9 +482,14 @@ export function ProfileScreen() {
                 </View>
               </View>
               <TogglePill
-                enabled={losslessEnabled}
-                onToggle={() => setLosslessEnabled((prev) => !prev)}
+                enabled={preferences.losslessEnabled}
+                onToggle={() =>
+                  void savePreference({
+                    losslessEnabled: !preferences.losslessEnabled,
+                  })
+                }
                 accessibilityLabel="Toggle lossless streaming"
+                disabled={isSavingPreferences}
               />
             </View>
 
@@ -232,8 +497,9 @@ export function ProfileScreen() {
 
             <Pressable
               onPress={handleCycleEq}
+              disabled={isSavingPreferences}
               accessibilityRole="button"
-              accessibilityLabel={`Equalizer preset ${EQUALIZER_PRESETS[eqIndex]}`}
+              accessibilityLabel={`Equalizer preset ${preferences.equalizerPreset}`}
               style={({ pressed }) => [
                 styles.settingRow,
                 { padding: 14 },
@@ -249,7 +515,7 @@ export function ProfileScreen() {
                 <Text style={typography.body}>Equalizer</Text>
               </View>
               <Text style={[typography.labelSm, { color: colors.secondaryText }]}>
-                {EQUALIZER_PRESETS[eqIndex]}
+                {preferences.equalizerPreset}
               </Text>
             </Pressable>
           </View>
@@ -280,9 +546,14 @@ export function ProfileScreen() {
                 <Text style={typography.body}>New Artist Releases</Text>
               </View>
               <TogglePill
-                enabled={newReleasesEnabled}
-                onToggle={() => setNewReleasesEnabled((prev) => !prev)}
+                enabled={preferences.newReleasesEnabled}
+                onToggle={() =>
+                  void savePreference({
+                    newReleasesEnabled: !preferences.newReleasesEnabled,
+                  })
+                }
                 accessibilityLabel="Toggle new artist releases"
+                disabled={isSavingPreferences}
               />
             </View>
 
@@ -298,9 +569,14 @@ export function ProfileScreen() {
                 <Text style={typography.body}>Weekly Chart Digest</Text>
               </View>
               <TogglePill
-                enabled={chartDigestEnabled}
-                onToggle={() => setChartDigestEnabled((prev) => !prev)}
+                enabled={preferences.chartDigestEnabled}
+                onToggle={() =>
+                  void savePreference({
+                    chartDigestEnabled: !preferences.chartDigestEnabled,
+                  })
+                }
                 accessibilityLabel="Toggle weekly chart digest"
+                disabled={isSavingPreferences}
               />
             </View>
           </View>
@@ -309,7 +585,7 @@ export function ProfileScreen() {
         {/* Logout */}
         <View style={{ paddingTop: spacing.sm }}>
           <Pressable
-            onPress={logout}
+            onPress={handleLogout}
             accessibilityRole="button"
             accessibilityLabel="Log Out"
             style={({ pressed }) => [
@@ -324,8 +600,21 @@ export function ProfileScreen() {
             ]}
           >
             <MaterialIcons name="logout" size={20} color={colors.error} />
+            <Text style={[typography.button, { color: colors.error }]}>Log Out</Text>
+          </Pressable>
+          <Pressable
+            onPress={confirmDeleteAccount}
+            disabled={isDeletingAccount}
+            accessibilityRole="button"
+            accessibilityLabel="Delete account"
+            style={({ pressed }) => [
+              styles.deleteAccountBtn,
+              { borderRadius: radius.full },
+              (pressed || isDeletingAccount) && styles.pressed,
+            ]}
+          >
             <Text style={[typography.button, { color: colors.error }]}>
-              Log Out
+              {isDeletingAccount ? 'Deleting account…' : 'Delete account'}
             </Text>
           </Pressable>
         </View>
@@ -342,7 +631,14 @@ const styles = StyleSheet.create({
   avatar: {
     width: 64,
     height: 64,
+  },
+  avatarButton: {
+    width: 64,
+    height: 64,
     borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   headerMeta: {
     flex: 1,
@@ -351,12 +647,12 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
   },
-  statsGrid: {
-    flexDirection: 'row',
-  },
-  statCard: {
-    flex: 1,
+  profileInput: {
+    height: 46,
     borderWidth: 1,
+  },
+  saveButton: {
+    paddingVertical: 13,
     alignItems: 'center',
   },
   sectionTitle: {
@@ -400,7 +696,16 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderWidth: 1,
   },
+  deleteAccountBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    marginTop: 8,
+  },
   pressed: {
     opacity: 0.8,
+  },
+  disabled: {
+    opacity: 0.6,
   },
 });

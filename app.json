@@ -43,7 +43,14 @@
     },
     "plugins": [
       "expo-sqlite",
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BeatCloud uses your photo library to set your profile picture.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }
