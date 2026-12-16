@@ -42,7 +42,8 @@
       "themeColor": "#FF7900"
     },
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-audio"
     ]
   }
 }

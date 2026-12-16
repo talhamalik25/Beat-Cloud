@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_PLAYLIST_TRACKS } from '../data/libraryData';
 
 const PlayerContext = createContext(null);
@@ -31,8 +32,8 @@ export function PlayerProvider({ children }) {
   const [sourceTitle, setSourceTitle] = useState('After Hours Synth');
   const [queue, setQueue] = useState(INITIAL_QUEUE);
   const [history, setHistory] = useState([]);
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [progress, setProgress] = useState(134 / 228); // 2:14 of 3:48
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [isShuffle, setIsShuffle] = useState(true);
   const [repeatMode, setRepeatMode] = useState('off'); // 'off' | 'all' | 'one'
   const [favoriteIds, setFavoriteIds] = useState({
@@ -42,6 +43,44 @@ export function PlayerProvider({ children }) {
 
   const durationSeconds = parseDurationToSeconds(currentTrack?.duration);
   const elapsedSeconds = Math.round(progress * durationSeconds);
+  const player = useAudioPlayer(null);
+  const playerStatus = useAudioPlayerStatus(player);
+
+  useEffect(() => {
+    setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: true,
+      interruptionMode: 'mixWithOthers',
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const source = currentTrack?.streamUrl ??
+      (currentTrack?.audiusId
+        ? `https://api.audius.co/v1/tracks/${encodeURIComponent(currentTrack.audiusId)}/stream`
+        : null);
+
+    if (!source) {
+      setIsPlaying(false);
+      return;
+    }
+
+    player.replace(source);
+  }, [currentTrack?.audiusId, currentTrack?.streamUrl, player]);
+
+  useEffect(() => {
+    if (isPlaying) {
+      player.play();
+    } else {
+      player.pause();
+    }
+  }, [isPlaying, player]);
+
+  useEffect(() => {
+    if (playerStatus.duration > 0) {
+      setProgress(playerStatus.currentTime / playerStatus.duration);
+    }
+  }, [playerStatus.currentTime, playerStatus.duration]);
 
   const selectTrack = useCallback((track, upcomingTracks, nextSourceTitle) => {
     if (!track) return;
@@ -68,7 +107,9 @@ export function PlayerProvider({ children }) {
   const seekTo = useCallback((ratio) => {
     const clamped = Math.max(0, Math.min(1, ratio));
     setProgress(clamped);
-  }, []);
+    const targetSeconds = clamped * durationSeconds;
+    player.seekTo(targetSeconds).catch(() => {});
+  }, [durationSeconds, player]);
 
   const toggleShuffle = useCallback(() => {
     setIsShuffle((prev) => !prev);
@@ -97,6 +138,8 @@ export function PlayerProvider({ children }) {
   const playNext = useCallback(() => {
     if (repeatMode === 'one') {
       setProgress(0);
+      setIsPlaying(true);
+      player.seekTo(0).catch(() => {});
       return;
     }
 
@@ -117,6 +160,7 @@ export function PlayerProvider({ children }) {
       setCurrentTrack(nextTrack);
       setQueue(remaining);
       setProgress(0);
+      setIsPlaying(true);
       return;
     }
 
@@ -130,10 +174,12 @@ export function PlayerProvider({ children }) {
       setQueue(rest);
       setHistory([]);
       setProgress(0);
+      setIsPlaying(true);
     } else {
       setProgress(0);
+      setIsPlaying(false);
     }
-  }, [currentTrack, history, isShuffle, queue, repeatMode]);
+  }, [currentTrack, history, isShuffle, player, queue, repeatMode]);
 
   const playPrevious = useCallback(() => {
     if (history.length > 0) {
@@ -144,10 +190,17 @@ export function PlayerProvider({ children }) {
       setCurrentTrack(previousTrack);
       setHistory(restHistory);
       setProgress(0);
+      setIsPlaying(true);
       return;
     }
     setProgress(0);
   }, [currentTrack, history]);
+
+  useEffect(() => {
+    if (playerStatus.didJustFinish) {
+      playNext();
+    }
+  }, [playNext, playerStatus.didJustFinish]);
 
   const removeFromQueue = useCallback((trackId) => {
     setQueue((prev) => prev.filter((item) => item.id !== trackId));

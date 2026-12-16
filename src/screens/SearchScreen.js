@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   BrowseCategoryCard,
@@ -13,6 +13,8 @@ import {
   INITIAL_RECENT_SEARCHES,
   SEARCH_CATALOG,
 } from '../data/searchData';
+import { searchAudius } from '../lib/audius';
+import { usePlayer } from '../context/PlayerContext';
 import { useTheme } from '../theme';
 
 const TOP_EDGES = ['top', 'left', 'right'];
@@ -22,40 +24,68 @@ const TOP_EDGES = ['top', 'left', 'right'];
  */
 export function SearchScreen({ navigation }) {
   const { colors, radius, spacing, typography } = useTheme();
+  const { selectTrack } = usePlayer();
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [recentSearches, setRecentSearches] = useState(INITIAL_RECENT_SEARCHES);
   const [selectedSongId, setSelectedSongId] = useState(null);
+  const [audiusItems, setAudiusItems] = useState(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
 
   const normalizedQuery = query.trim().toLowerCase();
   const isFiltering = normalizedQuery.length > 0 || selectedCategory !== null;
 
-  const filteredResults = useMemo(() => {
-    if (!isFiltering) {
-      return SEARCH_CATALOG.filter((item) => item.featured);
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length === 0) {
+      setAudiusItems(null);
+      setIsSearching(false);
+      setSearchFailed(false);
+      return undefined;
     }
 
-    return SEARCH_CATALOG.filter((item) => {
-      const matchesCategory =
-        selectedCategory === null ||
-        item.genre.toLowerCase() === selectedCategory.toLowerCase();
+    setIsSearching(true);
+    const handle = setTimeout(() => {
+      searchAudius(trimmed, { limit: 10 })
+        .then(({ tracks, artists }) => {
+          setAudiusItems([...artists, ...tracks]);
+          setSearchFailed(false);
+        })
+        .catch(() => {
+          setAudiusItems([]);
+          setSearchFailed(true);
+        })
+        .finally(() => setIsSearching(false));
+    }, 400);
 
-      if (!matchesCategory) {
-        return false;
+    return () => clearTimeout(handle);
+  }, [query]);
+
+  const filteredResults = useMemo(() => {
+    if (normalizedQuery.length > 0) {
+      const items = audiusItems ?? [];
+      if (selectedCategory === null) {
+        return items;
       }
-
-      if (normalizedQuery.length === 0) {
-        return true;
-      }
-
-      return (
-        item.title.toLowerCase().includes(normalizedQuery) ||
-        item.subtitle.toLowerCase().includes(normalizedQuery) ||
-        item.genre.toLowerCase().includes(normalizedQuery) ||
-        item.type.toLowerCase().includes(normalizedQuery)
+      return items.filter(
+        (item) =>
+          item.type === 'artist' ||
+          (item.genre ?? '')
+            .toLowerCase()
+            .includes(selectedCategory.toLowerCase())
       );
-    });
-  }, [isFiltering, normalizedQuery, selectedCategory]);
+    }
+
+    if (selectedCategory !== null) {
+      return SEARCH_CATALOG.filter(
+        (item) =>
+          item.genre.toLowerCase() === selectedCategory.toLowerCase()
+      );
+    }
+
+    return SEARCH_CATALOG.filter((item) => item.featured);
+  }, [normalizedQuery, selectedCategory, audiusItems]);
 
   const categoryRows = useMemo(() => {
     const rows = [];
@@ -111,6 +141,12 @@ export function SearchScreen({ navigation }) {
 
     if (item.type === 'song') {
       setSelectedSongId((prev) => (prev === item.id ? null : item.id));
+      const index = filteredResults.findIndex((result) => result.id === item.id);
+      const upcomingSongs = filteredResults
+        .filter((result) => result.type === 'song')
+        .slice(index + 1);
+      selectTrack(item, upcomingSongs, 'Search');
+      navigation.navigate('FullPlayer');
       return;
     }
 
@@ -120,7 +156,10 @@ export function SearchScreen({ navigation }) {
     }
 
     if (item.type === 'artist') {
-      navigation.navigate('ArtistProfile', { artistName: item.title });
+      navigation.navigate('ArtistProfile', {
+        artistName: item.title,
+        audiusArtist: item.audiusId ? item : undefined,
+      });
     }
   };
 
@@ -193,7 +232,13 @@ export function SearchScreen({ navigation }) {
             actionLabel={isFiltering ? 'Reset' : undefined}
             onActionPress={isFiltering ? handleClearFilters : undefined}
           />
-          {filteredResults.length > 0 ? (
+          {normalizedQuery.length > 0 && isSearching && audiusItems === null ? (
+            <Text style={typography.bodySm}>Searching Audius…</Text>
+          ) : normalizedQuery.length > 0 && searchFailed ? (
+            <Text style={typography.bodySm}>
+              Couldn&apos;t reach Audius. Check your connection and try again.
+            </Text>
+          ) : filteredResults.length > 0 ? (
             <View style={{ gap: spacing.sm }}>
               {filteredResults.map((item) => (
                 <SearchResultRow

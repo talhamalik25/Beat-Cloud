@@ -1,11 +1,15 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenContainer, SectionHeader } from '../components';
 import { usePlayer } from '../context/PlayerContext';
 import { ARTIST_PROFILES_MAP } from '../data/phase7Data';
+import {
+  getArtistTracks,
+  getArtistTracksByHandle,
+} from '../lib/audius';
 import { useTheme } from '../theme';
 
 const HORIZONTAL_EDGES = ['left', 'right'];
@@ -19,15 +23,57 @@ export function ArtistProfileScreen({ navigation, route }) {
   const { selectTrack } = usePlayer();
 
   const artistName = route?.params?.artistName ?? 'Kaelen Vance';
-  const artist = useMemo(
-    () =>
-      ARTIST_PROFILES_MAP[artistName] ??
-      ARTIST_PROFILES_MAP['Kaelen Vance'],
-    [artistName]
-  );
+  const audiusArtist = route?.params?.audiusArtist ?? null;
 
+  const [audiusSongs, setAudiusSongs] = useState([]);
   const [followingMap, setFollowingMap] = useState({});
   const [isShuffled, setIsShuffled] = useState(false);
+
+  useEffect(() => {
+    if (!audiusArtist) {
+      setAudiusSongs([]);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const request = audiusArtist.handle
+      ? getArtistTracksByHandle(audiusArtist.handle, { limit: 20 })
+      : getArtistTracks(audiusArtist.audiusId, { limit: 20 });
+
+    request
+      .then((tracks) => {
+        if (!cancelled) {
+          setAudiusSongs(tracks);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [audiusArtist]);
+
+  const artist = useMemo(() => {
+    if (audiusArtist) {
+      return {
+        id: audiusArtist.audiusId,
+        name: audiusArtist.title,
+        avatarUrl: audiusArtist.artworkUrl,
+        listeners: `${(audiusArtist.followerCount ?? 0).toLocaleString()} followers`,
+        popularSongs: audiusSongs.map((song) => ({
+          ...song,
+          plays: `${(song.playCount ?? 0).toLocaleString()} plays`,
+        })),
+        albums: [],
+        relatedArtists: [],
+      };
+    }
+
+    return (
+      ARTIST_PROFILES_MAP[artistName] ?? ARTIST_PROFILES_MAP['Kaelen Vance']
+    );
+  }, [audiusArtist, audiusSongs, artistName]);
+
   const [activeSongId, setActiveSongId] = useState(
     artist.popularSongs[0]?.id ?? null
   );
@@ -145,22 +191,24 @@ export function ArtistProfileScreen({ navigation, route }) {
               },
             ]}
           >
-            <View style={[styles.verifiedRow, { gap: spacing.xs }]}>
-              <MaterialIcons
-                name="verified"
-                size={16}
-                color={colors.primaryOrange}
-              />
-              <Text
-                style={[
-                  typography.labelSm,
-                  styles.uppercase,
-                  { color: colors.primaryOrange },
-                ]}
-              >
-                Verified Artist
-              </Text>
-            </View>
+            {!audiusArtist ? (
+              <View style={[styles.verifiedRow, { gap: spacing.xs }]}>
+                <MaterialIcons
+                  name="verified"
+                  size={16}
+                  color={colors.primaryOrange}
+                />
+                <Text
+                  style={[
+                    typography.labelSm,
+                    styles.uppercase,
+                    { color: colors.primaryOrange },
+                  ]}
+                >
+                  Verified Artist
+                </Text>
+              </View>
+            ) : null}
             <Text style={[styles.artistDisplayName, { color: colors.primaryText }]}>
               {artist.name}
             </Text>
@@ -257,6 +305,11 @@ export function ArtistProfileScreen({ navigation, route }) {
           <View style={{ gap: spacing.md }}>
             <SectionHeader title="Popular Songs" />
             <View style={{ gap: spacing.sm }}>
+              {artist.popularSongs.length === 0 ? (
+                <Text style={typography.bodySm}>
+                  No public tracks found on Audius yet.
+                </Text>
+              ) : null}
               {artist.popularSongs.map((song, index) => {
                 const isActive = activeSongId === song.id;
                 return (

@@ -9,6 +9,7 @@
     "@supabase/server": "^1.10.0",
     "@supabase/supabase-js": "^2.120.1",
     "expo": "~58.1.1",
+    "expo-audio": "~58.0.12",
     "expo-linear-gradient": "~58.0.4",
     "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.5",
@@ -30,6 +31,8 @@
   },
   "private": true,
   "devDependencies": {
-    "supabase": "^3.6.0"
+    "@types/react": "~19.3.0",
+    "supabase": "^3.6.0",
+    "typescript": "~6.0.3"
   }
 }

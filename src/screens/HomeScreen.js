@@ -1,5 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   AlbumCard,
@@ -21,6 +21,8 @@ import {
   TRENDING_ALBUMS,
   USER_PROFILE,
 } from '../data/homeData';
+import { getRecommendedTracks } from '../lib/audius';
+import { usePlayer } from '../context/PlayerContext';
 import { useNavigationDrawer } from '../navigation/DrawerContext';
 import { useTheme } from '../theme';
 
@@ -31,9 +33,26 @@ const TOP_EDGES = ['top', 'left', 'right'];
  */
 export function HomeScreen({ navigation }) {
   const { colors, radius, spacing, typography } = useTheme();
+  const { selectTrack } = usePlayer();
   const { openDrawer } = useNavigationDrawer();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeSongId, setActiveSongId] = useState(RECOMMENDED_SONGS[0].id);
+  const [recommendedSongs, setRecommendedSongs] = useState(RECOMMENDED_SONGS);
+
+  useEffect(() => {
+    let cancelled = false;
+    getRecommendedTracks({ limit: 5 })
+      .then((tracks) => {
+        if (!cancelled && tracks.length > 0) {
+          setRecommendedSongs(tracks);
+          setActiveSongId(tracks[0].id);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const recentRows = [
     RECENTLY_PLAYED.slice(0, 2),
@@ -193,7 +212,7 @@ export function HomeScreen({ navigation }) {
             onActionPress={() => navigation.navigate('GlobalRankings')}
           />
           <View style={{ gap: spacing.sm }}>
-            {RECOMMENDED_SONGS.map((song) => (
+            {recommendedSongs.map((song) => (
               <SongRow
                 key={song.id}
                 title={song.title}
@@ -201,7 +220,16 @@ export function HomeScreen({ navigation }) {
                 duration={song.duration}
                 artworkUrl={song.artworkUrl}
                 isPlaying={activeSongId === song.id}
-                onPress={() => setActiveSongId(song.id)}
+                onPress={() => {
+                  setActiveSongId(song.id);
+                  const index = recommendedSongs.findIndex((item) => item.id === song.id);
+                  selectTrack(
+                    song,
+                    recommendedSongs.slice(index + 1),
+                    'Recommended Songs'
+                  );
+                  navigation.navigate('FullPlayer');
+                }}
               />
             ))}
           </View>
