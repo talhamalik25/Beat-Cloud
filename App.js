@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider } from './src/context/AuthContext';
 import { PlayerProvider } from './src/context/PlayerContext';
 import { RootNavigator } from './src/navigation';
 import { ThemeProvider, colors } from './src/theme';
@@ -10,8 +11,10 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <PlayerProvider>
-          <StatusBar style="light" backgroundColor={colors.background} />
-          <RootNavigator />
+          <AuthProvider>
+            <StatusBar style="light" backgroundColor={colors.background} />
+            <RootNavigator />
+          </AuthProvider>
         </PlayerProvider>
       </ThemeProvider>
     </SafeAreaProvider>

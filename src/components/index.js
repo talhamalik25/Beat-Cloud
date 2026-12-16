@@ -9,6 +9,7 @@ export { FeaturedMixBanner } from './FeaturedMixBanner';
 export { LibraryItemRow } from './LibraryItemRow';
 export { LikedSongsCard } from './LikedSongsCard';
 export { MiniPlayer } from './MiniPlayer';
+export { NavigationDrawer } from './NavigationDrawer';
 export { RecentSearchItem } from './RecentSearchItem';
 export { RecentlyPlayedCard } from './RecentlyPlayedCard';
 export { ScreenContainer } from './ScreenContainer';

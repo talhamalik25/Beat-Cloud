@@ -13,22 +13,25 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_WORDMARK } from '../data/authData';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme';
 
 const ALL_EDGES = ['top', 'right', 'bottom', 'left'];
 
 /**
  * BeatCloud Login & Signup Screen implementing the Stitch 3._login_signup layout
- * with local frontend-only validation and demo navigation.
+ * with Supabase email/password authentication.
  */
-export function AuthScreen({ onAuthenticated }) {
+export function AuthScreen() {
   const { colors, radius, spacing, typography } = useTheme();
+  const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
   const [displayName, setDisplayName] = useState('');
-  const [email, setEmail] = useState('alex.rivera@beatcloud.audio');
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isSignup = mode === 'signup';
 
@@ -37,7 +40,11 @@ export function AuthScreen({ onAuthenticated }) {
     setNotice(null);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (isSubmitting) {
+      return;
+    }
+
     const trimmedEmail = email.trim();
     if (isSignup && !displayName.trim()) {
       setNotice('Please enter a display name to continue.');
@@ -51,20 +58,35 @@ export function AuthScreen({ onAuthenticated }) {
       setNotice('Password must be at least 6 characters.');
       return;
     }
-    if (isSignup) {
-      setNotice(
-        'Account creation is disabled in this demo. Switch to Log In to preview BeatCloud.'
-      );
-      return;
-    }
+
+    setIsSubmitting(true);
     setNotice(null);
-    onAuthenticated?.();
+    try {
+      if (isSignup) {
+        const { session: nextSession } = await signUp(
+          trimmedEmail,
+          password,
+          displayName.trim()
+        );
+        if (!nextSession) {
+          setNotice('Account created. Check your email to confirm your account.');
+        }
+      } else {
+        await signIn(trimmedEmail, password);
+      }
+    } catch (error) {
+      setNotice(error?.message ?? 'Authentication failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleForgotPassword = () => {
-    setNotice(
-      'Password reset is unavailable in demo mode. Use Sign In to preview BeatCloud.'
-    );
+    setNotice('Password reset is not configured yet.');
+  };
+
+  const handleSocialPress = () => {
+    setNotice('Social sign-in is not configured yet.');
   };
 
   return (
@@ -295,7 +317,9 @@ export function AuthScreen({ onAuthenticated }) {
 
             <Pressable
               onPress={handleSubmit}
+              disabled={isSubmitting}
               accessibilityRole="button"
+              accessibilityState={{ disabled: isSubmitting }}
               accessibilityLabel={
                 isSignup ? 'Create BeatCloud Account' : 'Sign In to BeatCloud'
               }
@@ -305,11 +329,18 @@ export function AuthScreen({ onAuthenticated }) {
                   backgroundColor: colors.primaryOrange,
                   borderRadius: radius.full,
                 },
-                pressed && { backgroundColor: colors.secondaryOrange },
+                (pressed || isSubmitting) && {
+                  backgroundColor: colors.secondaryOrange,
+                  opacity: isSubmitting ? 0.7 : 1,
+                },
               ]}
             >
               <Text style={[typography.button, { color: colors.onPrimary }]}>
-                {isSignup ? 'Create BeatCloud Account' : 'Sign In to BeatCloud'}
+                {isSubmitting
+                  ? 'Please wait…'
+                  : isSignup
+                    ? 'Create BeatCloud Account'
+                    : 'Sign In to BeatCloud'}
               </Text>
             </Pressable>
 
@@ -327,7 +358,7 @@ export function AuthScreen({ onAuthenticated }) {
             {/* Social Login Options */}
             <View style={[styles.socialGrid, { gap: spacing.md }]}>
               <Pressable
-                onPress={onAuthenticated}
+                onPress={handleSocialPress}
                 accessibilityRole="button"
                 accessibilityLabel="Continue with Apple"
                 style={({ pressed }) => [
@@ -350,7 +381,7 @@ export function AuthScreen({ onAuthenticated }) {
               </Pressable>
 
               <Pressable
-                onPress={onAuthenticated}
+                onPress={handleSocialPress}
                 accessibilityRole="button"
                 accessibilityLabel="Continue with Google"
                 style={({ pressed }) => [

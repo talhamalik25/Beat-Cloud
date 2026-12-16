@@ -1,5 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Image,
   Pressable,
@@ -30,13 +30,24 @@ const TOP_EDGES = ['top', 'left', 'right'];
 /**
  * BeatCloud Library Screen implementing the Stitch 6._library layout.
  */
-export function LibraryScreen({ navigation }) {
+export function LibraryScreen({ navigation, route }) {
   const { colors, radius, spacing, typography } = useTheme();
-  const [selectedFilter, setSelectedFilter] = useState('All');
+  const [selectedFilter, setSelectedFilter] = useState(
+    route.params?.filter && LIBRARY_FILTERS.includes(route.params.filter)
+      ? route.params.filter
+      : 'All'
+  );
   const [sortOrder, setSortOrder] = useState('Recent');
   const [libraryItems, setLibraryItems] = useState(INITIAL_LIBRARY_ITEMS);
   const [isCreating, setIsCreating] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
+
+  useEffect(() => {
+    const nextFilter = route.params?.filter;
+    if (nextFilter && LIBRARY_FILTERS.includes(nextFilter)) {
+      setSelectedFilter(nextFilter);
+    }
+  }, [route.params?.filter]);
 
   const filteredItems = useMemo(() => {
     const base = libraryItems.filter((item) => {
@@ -232,7 +243,10 @@ export function LibraryScreen({ navigation }) {
                 key={filter}
                 label={filter}
                 active={selectedFilter === filter}
-                onPress={() => setSelectedFilter(filter)}
+                onPress={() => {
+                  setSelectedFilter(filter);
+                  navigation.setParams({ filter });
+                }}
               />
             ))}
           </View>

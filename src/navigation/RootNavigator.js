@@ -1,14 +1,62 @@
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import {
+  DarkTheme,
+  NavigationContainer,
+  createNavigationContainerRef,
+} from '@react-navigation/native';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { NavigationDrawer } from '../components/NavigationDrawer';
 import { AuthScreen, OnboardingScreen, SplashScreen } from '../screens';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme';
+import { NavigationDrawerProvider, useNavigationDrawer } from './DrawerContext';
 import { MainTabNavigator } from './MainTabNavigator';
 
 const ONBOARDING_STORAGE_KEY = 'beatcloud_onboarding_done';
 const AuthFlowContext = createContext({ logout: () => {} });
 
+const navigationRef = createNavigationContainerRef();
+
 export function useAuthFlow() {
   return useContext(AuthFlowContext);
+}
+
+function getActiveRoute(state) {
+  if (!state) {
+    return { name: 'Home', params: undefined };
+  }
+  const route = state.routes[state.index];
+  if (route.state) {
+    return getActiveRoute(route.state);
+  }
+  return { name: route.name, params: route.params };
+}
+
+function AuthenticatedApp({ navigationTheme }) {
+  const { setActiveRoute } = useNavigationDrawer();
+
+  const syncActiveRoute = useCallback(
+    (state) => {
+      setActiveRoute(getActiveRoute(state));
+    },
+    [setActiveRoute]
+  );
+
+  return (
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navigationTheme}
+      onReady={() => {
+        syncActiveRoute(navigationRef.getRootState());
+      }}
+      onStateChange={syncActiveRoute}
+    >
+      <View style={styles.shell}>
+        <MainTabNavigator />
+        <NavigationDrawer navigationRef={navigationRef} />
+      </View>
+    </NavigationContainer>
+  );
 }
 
 function getOnboardingCompleted() {
@@ -29,11 +77,12 @@ function setOnboardingCompleted() {
 
 /**
  * Root navigation container configured with the dark BeatCloud theme
- * and Splash -> Onboarding -> Auth -> MainTabNavigator flow.
+ * and Splash -> Onboarding -> Supabase Auth -> MainTabNavigator flow.
  */
 export function RootNavigator() {
   const { colors } = useTheme();
-  const [flowStep, setFlowStep] = useState('splash'); // 'splash' | 'onboarding' | 'auth' | 'app'
+  const { session, isLoading: isAuthLoading, signOut } = useAuth();
+  const [flowStep, setFlowStep] = useState('splash'); // 'splash' | 'onboarding' | 'main'
 
   const navigationTheme = useMemo(
     () => ({
@@ -52,21 +101,18 @@ export function RootNavigator() {
   );
 
   const handleSplashFinish = useCallback(() => {
-    setFlowStep(getOnboardingCompleted() ? 'auth' : 'onboarding');
+    setFlowStep(getOnboardingCompleted() ? 'main' : 'onboarding');
   }, []);
 
   const handleOnboardingComplete = useCallback(() => {
     setOnboardingCompleted();
-    setFlowStep('auth');
-  }, []);
-
-  const handleAuthenticated = useCallback(() => {
-    setFlowStep('app');
+    setFlowStep('main');
   }, []);
 
   const logout = useCallback(() => {
-    setFlowStep('auth');
-  }, []);
+    signOut().catch(() => {});
+    setFlowStep('main');
+  }, [signOut]);
 
   const authFlowValue = useMemo(() => ({ logout }), [logout]);
 
@@ -78,15 +124,25 @@ export function RootNavigator() {
     return <OnboardingScreen onComplete={handleOnboardingComplete} />;
   }
 
-  if (flowStep === 'auth') {
-    return <AuthScreen onAuthenticated={handleAuthenticated} />;
+  if (isAuthLoading) {
+    return <SplashScreen onFinish={() => {}} />;
   }
 
   return (
     <AuthFlowContext.Provider value={authFlowValue}>
-      <NavigationContainer theme={navigationTheme}>
-        <MainTabNavigator />
-      </NavigationContainer>
+      {session ? (
+        <NavigationDrawerProvider>
+          <AuthenticatedApp navigationTheme={navigationTheme} />
+        </NavigationDrawerProvider>
+      ) : (
+        <AuthScreen />
+      )}
     </AuthFlowContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({
+  shell: {
+    flex: 1,
+  },
+});

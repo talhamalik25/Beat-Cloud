@@ -2,9 +2,14 @@
   "expo": {
     "name": "BeatCloud",
     "slug": "beatcloud",
+    "scheme": "beatcloud",
     "version": "1.0.0",
     "orientation": "portrait",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "icon": "./assets/app-icon-1024.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0A0A0A",
@@ -35,6 +40,9 @@
       "shortName": "BeatCloud",
       "backgroundColor": "#0A0A0A",
       "themeColor": "#FF7900"
-    }
+    },
+    "plugins": [
+      "expo-sqlite"
+    ]
   }
 }

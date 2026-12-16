@@ -21,6 +21,7 @@ import {
   TRENDING_ALBUMS,
   USER_PROFILE,
 } from '../data/homeData';
+import { useNavigationDrawer } from '../navigation/DrawerContext';
 import { useTheme } from '../theme';
 
 const TOP_EDGES = ['top', 'left', 'right'];
@@ -30,6 +31,7 @@ const TOP_EDGES = ['top', 'left', 'right'];
  */
 export function HomeScreen({ navigation }) {
   const { colors, radius, spacing, typography } = useTheme();
+  const { openDrawer } = useNavigationDrawer();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeSongId, setActiveSongId] = useState(RECOMMENDED_SONGS[0].id);
 
@@ -79,9 +81,9 @@ export function HomeScreen({ navigation }) {
             style={styles.headerIconBtn}
           />
           <Pressable
-            onPress={() => navigation.navigate('Profile')}
+            onPress={openDrawer}
             accessibilityRole="button"
-            accessibilityLabel="User profile"
+            accessibilityLabel="Open navigation menu"
             style={({ pressed }) => [
               styles.avatarButton,
               {
@@ -91,15 +93,21 @@ export function HomeScreen({ navigation }) {
               pressed && styles.pressed,
             ]}
           >
-            <Image
-              source={
-                typeof USER_PROFILE.avatarUrl === 'string'
-                  ? { uri: USER_PROFILE.avatarUrl }
-                  : USER_PROFILE.avatarUrl
-              }
-              style={styles.avatarImage}
-              resizeMode="cover"
-            />
+            {USER_PROFILE.avatarUrl ? (
+              <Image
+                source={
+                  typeof USER_PROFILE.avatarUrl === 'string'
+                    ? { uri: USER_PROFILE.avatarUrl }
+                    : USER_PROFILE.avatarUrl
+                }
+                style={styles.avatarImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={[styles.avatarFallback, { backgroundColor: colors.elevatedSurface }]}>
+                <MaterialIcons name="person" size={22} color={colors.secondaryText} />
+              </View>
+            )}
           </Pressable>
         </View>
       </View>
@@ -299,6 +307,12 @@ const styles = StyleSheet.create({
   avatarImage: {
     width: '100%',
     height: '100%',
+  },
+  avatarFallback: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scrollContent: {
     flexGrow: 1,
