@@ -13,11 +13,6 @@
     "icon": "./assets/app-icon-1024.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0A0A0A",
-    "splash": {
-      "image": "./assets/app-icon-1024.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0A0A0A"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.beatcloud.app",
@@ -30,7 +25,12 @@
         "backgroundColor": "#0A0A0A",
         "foregroundImage": "./assets/app-icon-1024.png",
         "monochromeImage": "./assets/app-icon-1024.png"
-      }
+      },
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -42,6 +42,14 @@
       "themeColor": "#FF7900"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/app-icon-1024.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0A0A"
+        }
+      ],
       "expo-sqlite",
       "expo-audio",
       [
@@ -50,7 +58,15 @@
           "photosPermission": "BeatCloud uses your photo library to set your profile picture.",
           "microphonePermission": false
         }
-      ]
-    ]
+      ],
+      "expo-font",
+      "expo-asset",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "85aa61dc-09ba-449e-b87d-26334889e32c"
+      }
+    }
   }
 }
