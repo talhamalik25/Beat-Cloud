@@ -1,26 +1,61 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenContainer } from '../components';
 import { usePlayer } from '../context/PlayerContext';
-import { SAMPLE_RANKINGS } from '../data/phase7Data';
+import { getPopularSongs } from '../lib/catalog';
+import { getTrendingTracks } from '../lib/audius';
 import { useTheme } from '../theme';
 
 const TOP_EDGES = ['top', 'left', 'right'];
 
 /**
  * BeatCloud Global Music Rankings Screen implementing the Stitch 11._global_music_rankings layout
- * using clearly labelled local sample chart data.
+ * using live catalog and provider rankings.
  */
 export function GlobalRankingsScreen({ navigation }) {
   const { colors, radius, spacing, typography } = useTheme();
   const { selectTrack } = usePlayer();
   const [chartMode, setChartMode] = useState('weekly');
+  const [entries, setEntries] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   const isWeekly = chartMode === 'weekly';
 
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setLoadError(null);
+
+    const load = async () => {
+      try {
+        if (isWeekly) {
+          const tracks = await getTrendingTracks({ limit: 50, time: 'week' });
+          if (active) setEntries(tracks);
+        } else {
+          const result = await getPopularSongs({ page: 1, pageSize: 50 });
+          if (active) setEntries(result.items);
+        }
+      } catch (error) {
+        if (active) {
+          setLoadError(
+            error instanceof Error ? error.message : 'Unable to load charts.'
+          );
+        }
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [chartMode, retryCount]);
+
   const handleSelectRankedTrack = (entry, index) => {
-    selectTrack(entry, SAMPLE_RANKINGS.slice(index + 1), 'BeatCloud Charts');
+    selectTrack(entry, entries.slice(index + 1), 'BeatCloud Charts');
     navigation.navigate('FullPlayer');
   };
 
@@ -92,7 +127,9 @@ export function GlobalRankingsScreen({ navigation }) {
         <View style={{ gap: spacing.xs }}>
           <Text style={typography.headlineLgMobile}>Global Top Songs</Text>
           <Text style={typography.bodySm}>
-            Sample chart rankings from local BeatCloud catalog data.
+            {isWeekly
+              ? 'Live weekly trending tracks from available providers.'
+              : 'Real all-time plays recorded in the BeatCloud catalog.'}
           </Text>
         </View>
 
@@ -173,16 +210,39 @@ export function GlobalRankingsScreen({ navigation }) {
           },
         ]}
       >
-        {SAMPLE_RANKINGS.map((entry, index) => {
+        {isLoading ? (
+          <Text style={typography.bodySm}>Loading charts...</Text>
+        ) : loadError ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
+              {loadError}
+            </Text>
+            <Pressable
+              onPress={() => setRetryCount((count) => count + 1)}
+              accessibilityRole="button"
+            >
+              <Text style={[typography.labelSm, { color: colors.primaryOrange }]}>
+                Retry
+              </Text>
+            </Pressable>
+          </View>
+        ) : entries.length === 0 ? (
+          <Text style={typography.bodySm}>
+            No chart entries are available yet.
+          </Text>
+        ) : entries.map((entry, index) => {
           const isTopOne = index === 0;
-          const plays = isWeekly ? entry.weeklyPlays : entry.allTimePlays;
+          const plays = isWeekly
+            ? (entry.playCount ?? entry.favoriteCount ?? 0)
+            : (entry.playCount ?? 0);
+          const rank = String(index + 1).padStart(2, '0');
 
           return (
             <Pressable
               key={entry.id}
               onPress={() => handleSelectRankedTrack(entry, index)}
               accessibilityRole="button"
-              accessibilityLabel={`Rank ${entry.rank}, ${entry.title} by ${entry.artist}, ${plays} plays`}
+              accessibilityLabel={`Rank ${rank}, ${entry.title} by ${entry.artist ?? 'Unknown artist'}, ${plays} plays`}
               style={({ pressed }) => [
                 styles.chartRow,
                 {
@@ -209,7 +269,7 @@ export function GlobalRankingsScreen({ navigation }) {
                     },
                   ]}
                 >
-                  {entry.rank}
+                  {rank}
                 </Text>
                 {renderTrendIcon(entry.trend)}
               </View>

@@ -1,8 +1,21 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_PLAYLIST_TRACKS } from '../data/libraryData';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { getFavoriteIds, toggleFavorite as toggleSavedFavorite } from '../lib/favorites';
 import { resolvePlayableStream } from '../lib/musicProviders';
+import {
+  createPlaySessionId,
+  recordCatalogSongPlay,
+  recordProviderSongPlay,
+} from '../lib/listening';
+import { getPersistedQueue, persistQueue } from '../lib/queue';
 import { supabase } from '../lib/supabase';
 
 const PlayerContext = createContext(null);
@@ -22,17 +35,14 @@ export function formatSeconds(totalSeconds) {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-const INITIAL_TRACK = DEFAULT_PLAYLIST_TRACKS[0];
-const INITIAL_QUEUE = DEFAULT_PLAYLIST_TRACKS.slice(1);
-
 /**
  * Provides local playback state, seek progress, shuffle/repeat,
  * favorites, and queue management across BeatCloud screens.
  */
 export function PlayerProvider({ children }) {
-  const [currentTrack, setCurrentTrack] = useState(INITIAL_TRACK);
-  const [sourceTitle, setSourceTitle] = useState('After Hours Synth');
-  const [queue, setQueue] = useState(INITIAL_QUEUE);
+  const [currentTrack, setCurrentTrack] = useState(null);
+  const [sourceTitle, setSourceTitle] = useState(null);
+  const [queue, setQueue] = useState([]);
   const [history, setHistory] = useState([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -44,6 +54,9 @@ export function PlayerProvider({ children }) {
   const [isShuffle, setIsShuffle] = useState(true);
   const [repeatMode, setRepeatMode] = useState('off'); // 'off' | 'all' | 'one'
   const [favoriteIds, setFavoriteIds] = useState({});
+  const activePlaySessionRef = useRef(null);
+  const recordedPlaySessionRef = useRef(null);
+  const queueHydratedRef = useRef(false);
 
   const player = useAudioPlayer(null);
   const playerStatus = useAudioPlayerStatus(player);
@@ -116,6 +129,34 @@ export function PlayerProvider({ children }) {
 
   useEffect(() => {
     let active = true;
+    queueHydratedRef.current = false;
+    getPersistedQueue()
+      .then((items) => {
+        if (active) setQueue(items);
+      })
+      .catch((error) => {
+        console.error('Unable to restore playback queue', error);
+      })
+      .finally(() => {
+        if (active) queueHydratedRef.current = true;
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!queueHydratedRef.current) return undefined;
+    const timer = setTimeout(() => {
+      void persistQueue(queue).catch((error) => {
+        console.error('Unable to persist playback queue', error);
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [queue]);
+
+  useEffect(() => {
+    let active = true;
     setPlaybackError(null);
     setStreamUrl(null);
     if (!currentTrack) {
@@ -171,6 +212,65 @@ export function PlayerProvider({ children }) {
       setProgress(playerStatus.currentTime / playerStatus.duration);
     }
   }, [playerStatus.currentTime, playerStatus.duration]);
+
+  useEffect(() => {
+    activePlaySessionRef.current = createPlaySessionId();
+    recordedPlaySessionRef.current = null;
+  }, [currentTrack?.id]);
+
+  useEffect(() => {
+    if (!currentTrack || !isPlaying) return;
+    const sessionId = activePlaySessionRef.current;
+    if (!sessionId || recordedPlaySessionRef.current === sessionId) return;
+
+    const knownDuration =
+      Number.isFinite(durationSeconds) && durationSeconds > 0
+        ? durationSeconds
+        : null;
+    const elapsed = Math.round(playerStatus.currentTime || 0);
+    const meaningfulThreshold =
+      knownDuration != null
+        ? Math.min(30, knownDuration)
+        : 30;
+    const reachedMeaningfulPoint =
+      elapsed >= meaningfulThreshold
+      || (knownDuration != null && elapsed >= knownDuration * 0.5);
+    if (!reachedMeaningfulPoint) return;
+
+    recordedPlaySessionRef.current = sessionId;
+    const provider = currentTrack.audioProvider ?? null;
+    const providerTrackId =
+      currentTrack.providerTrackId ?? currentTrack.audiusId ?? null;
+
+    if (provider === 'audius' && providerTrackId) {
+      void recordProviderSongPlay({
+        provider,
+        providerTrackId,
+        durationSeconds: elapsed,
+        playSessionId: sessionId,
+      }).catch((error) => {
+        console.error('Unable to record provider listening history', error);
+      });
+      return;
+    }
+
+    if (typeof currentTrack.id === 'string'
+      && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(currentTrack.id)
+    ) {
+      void recordCatalogSongPlay({
+        songId: currentTrack.id,
+        durationSeconds: elapsed,
+        playSessionId: sessionId,
+      }).catch((error) => {
+        console.error('Unable to record listening history', error);
+      });
+    }
+  }, [
+    currentTrack,
+    durationSeconds,
+    isPlaying,
+    playerStatus.currentTime,
+  ]);
 
   const retryPlayback = useCallback(() => {
     setPlaybackError(null);

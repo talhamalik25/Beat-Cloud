@@ -5,7 +5,10 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenContainer, SectionHeader } from '../components';
 import { usePlayer } from '../context/PlayerContext';
-import { ARTIST_PROFILES_MAP } from '../data/phase7Data';
+import {
+  getArtistById,
+  getArtistDiscography,
+} from '../lib/catalog';
 import {
   getArtistTracks,
   getArtistTracksByHandle,
@@ -28,6 +31,9 @@ export function ArtistProfileScreen({ navigation, route }) {
   const catalogArtistId = route?.params?.artistId ?? null;
 
   const [audiusSongs, setAudiusSongs] = useState([]);
+  const [catalogArtist, setCatalogArtist] = useState(null);
+  const [catalogArtistLoading, setCatalogArtistLoading] = useState(false);
+  const [catalogArtistError, setCatalogArtistError] = useState(null);
   const [followingMap, setFollowingMap] = useState({});
   const [followError, setFollowError] = useState(null);
   const [isShuffled, setIsShuffled] = useState(false);
@@ -74,6 +80,40 @@ export function ArtistProfileScreen({ navigation, route }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!catalogArtistId || audiusArtist) {
+      setCatalogArtist(null);
+      setCatalogArtistError(null);
+      setCatalogArtistLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setCatalogArtistLoading(true);
+    setCatalogArtistError(null);
+    Promise.all([
+      getArtistById(catalogArtistId),
+      getArtistDiscography(catalogArtistId, { page: 1, pageSize: 50 }),
+    ]).then(([artistDetails, discography]) => {
+      if (!cancelled) {
+        setCatalogArtist({
+          ...artistDetails,
+          popularSongs: discography.items,
+        });
+      }
+    }).catch((error) => {
+      if (!cancelled) {
+        setCatalogArtistError(
+          error instanceof Error ? error.message : 'Unable to load this artist.'
+        );
+      }
+    }).finally(() => {
+      if (!cancelled) setCatalogArtistLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [audiusArtist, catalogArtistId]);
+
   const artist = useMemo(() => {
     if (audiusArtist) {
       return {
@@ -96,10 +136,29 @@ export function ArtistProfileScreen({ navigation, route }) {
       };
     }
 
-    return (
-      ARTIST_PROFILES_MAP[artistName] ?? ARTIST_PROFILES_MAP['Kaelen Vance']
-    );
-  }, [audiusArtist, audiusSongs, artistName]);
+    if (catalogArtist) {
+      return {
+        id: catalogArtist.id,
+        name: catalogArtist.title ?? catalogArtist.name ?? artistName,
+        avatarUrl: catalogArtist.artworkUrl,
+        listeners: catalogArtist.songCount == null
+          ? null
+          : `${catalogArtist.songCount.toLocaleString()} songs`,
+        popularSongs: catalogArtist.popularSongs ?? [],
+        albums: [],
+        relatedArtists: [],
+      };
+    }
+    return {
+      id: catalogArtistId ?? null,
+      name: artistName,
+      avatarUrl: null,
+      listeners: null,
+      popularSongs: [],
+      albums: [],
+      relatedArtists: [],
+    };
+  }, [audiusArtist, audiusSongs, artistName, catalogArtist, catalogArtistId]);
 
   const [activeSongId, setActiveSongId] = useState(
     artist.popularSongs[0]?.id ?? null

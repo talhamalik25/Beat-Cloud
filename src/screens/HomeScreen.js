@@ -15,13 +15,17 @@ import {
 import {
   FEATURED_MIX,
   MUSIC_CATEGORIES,
-  POPULAR_ARTISTS,
-  RECENTLY_PLAYED,
-  RECOMMENDED_SONGS,
-  TRENDING_ALBUMS,
   USER_PROFILE,
 } from '../data/homeData';
 import { getRecommendedTracks } from '../lib/audius';
+import {
+  getPopularAlbums,
+  getPopularArtists,
+} from '../lib/catalog';
+import {
+  getPersonalizedRecommendations,
+  getRecentlyPlayedSongs,
+} from '../lib/listening';
 import { usePlayer } from '../context/PlayerContext';
 import { useNavigationDrawer } from '../navigation/DrawerContext';
 import { useTheme } from '../theme';
@@ -36,28 +40,65 @@ export function HomeScreen({ navigation }) {
   const { selectTrack } = usePlayer();
   const { openDrawer } = useNavigationDrawer();
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [activeSongId, setActiveSongId] = useState(RECOMMENDED_SONGS[0].id);
-  const [recommendedSongs, setRecommendedSongs] = useState(RECOMMENDED_SONGS);
+  const [activeSongId, setActiveSongId] = useState(null);
+  const [recommendedSongs, setRecommendedSongs] = useState([]);
+  const [recentlyPlayedSongs, setRecentlyPlayedSongs] = useState([]);
+  const [trendingAlbums, setTrendingAlbums] = useState([]);
+  const [popularArtists, setPopularArtists] = useState([]);
+  const [homeError, setHomeError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    getRecommendedTracks({ limit: 5 })
-      .then((tracks) => {
-        if (!cancelled && tracks.length > 0) {
-          setRecommendedSongs(tracks);
-          setActiveSongId(tracks[0].id);
-        }
-      })
-      .catch(() => {});
+    Promise.allSettled([
+      getPersonalizedRecommendations({ limit: 10 }),
+      getRecommendedTracks({ limit: 5 }),
+      getRecentlyPlayedSongs({ limit: 8 }),
+      getPopularAlbums({ page: 1, pageSize: 10 }),
+      getPopularArtists({ page: 1, pageSize: 10 }),
+    ]).then(([catalogResult, providerResult, recentResult, albumsResult, artistsResult]) => {
+      if (cancelled) return;
+      const catalogTracks =
+        catalogResult.status === 'fulfilled' ? catalogResult.value : [];
+      const providerTracks =
+        providerResult.status === 'fulfilled' ? providerResult.value : [];
+      const recommendations =
+        catalogTracks.length > 0 ? catalogTracks : providerTracks;
+      setRecommendedSongs(recommendations);
+      setActiveSongId(recommendations[0]?.id ?? null);
+      setRecentlyPlayedSongs(
+        recentResult.status === 'fulfilled' ? recentResult.value : []
+      );
+      setTrendingAlbums(
+        albumsResult.status === 'fulfilled' ? albumsResult.value.items : []
+      );
+      setPopularArtists(
+        artistsResult.status === 'fulfilled' ? artistsResult.value.items : []
+      );
+      const rejected = [
+        catalogResult,
+        providerResult,
+        recentResult,
+        albumsResult,
+        artistsResult,
+      ]
+        .find((result) => result.status === 'rejected');
+      if (rejected) {
+        setHomeError(
+          rejected.reason instanceof Error
+            ? rejected.reason.message
+            : 'Some home music data could not be loaded.'
+        );
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
   const recentRows = [
-    RECENTLY_PLAYED.slice(0, 2),
-    RECENTLY_PLAYED.slice(2, 4),
-  ];
+    recentlyPlayedSongs.slice(0, 2),
+    recentlyPlayedSongs.slice(2, 4),
+  ].filter((row) => row.length > 0);
 
   return (
     <ScreenContainer edges={TOP_EDGES} padded={false}>
@@ -174,13 +215,17 @@ export function HomeScreen({ navigation }) {
             onActionPress={() => navigation.navigate('Library')}
           />
           <View style={{ gap: spacing.sm }}>
-            {recentRows.map((row, rowIndex) => (
+            {recentRows.length === 0 ? (
+              <Text style={typography.bodySm}>
+                Start playing a track to build your recent history.
+              </Text>
+            ) : recentRows.map((row, rowIndex) => (
               <View key={`rp-row-${rowIndex}`} style={[styles.gridRow, { gap: spacing.sm }]}>
                 {row.map((item) => (
                   <RecentlyPlayedCard
                     key={item.id}
                     title={item.title}
-                    subtitle={item.subtitle}
+                    subtitle={item.artist ?? item.subtitle ?? 'Recently played'}
                     artworkUrl={item.artworkUrl}
                   />
                 ))}
@@ -212,7 +257,16 @@ export function HomeScreen({ navigation }) {
             onActionPress={() => navigation.navigate('GlobalRankings')}
           />
           <View style={{ gap: spacing.sm }}>
-            {recommendedSongs.map((song) => (
+            {homeError ? (
+              <Text style={[typography.bodySm, { color: colors.secondaryText }]}>
+                {homeError}
+              </Text>
+            ) : null}
+            {recommendedSongs.length === 0 ? (
+              <Text style={typography.bodySm}>
+                Recommendations will appear as you listen and save music.
+              </Text>
+            ) : recommendedSongs.map((song) => (
               <SongRow
                 key={song.id}
                 title={song.title}
@@ -252,21 +306,18 @@ export function HomeScreen({ navigation }) {
               },
             ]}
           >
-            {TRENDING_ALBUMS.map((album) => (
+            {trendingAlbums.length === 0 ? (
+              <Text style={[typography.bodySm, { marginLeft: spacing.lg }]}>
+                Popular albums will appear when catalog play data is available.
+              </Text>
+            ) : trendingAlbums.map((album) => (
               <AlbumCard
                 key={album.id}
                 title={album.title}
-                subtitle={album.subtitle}
+                subtitle={album.artist ? `Album · ${album.artist}` : 'Album'}
                 artworkUrl={album.artworkUrl}
                 onPress={() =>
-                  navigation.navigate('PlaylistDetails', {
-                    playlistId:
-                      album.title === 'Concrete Gold'
-                        ? 'concrete-gold'
-                        : album.title === 'Signal Fire'
-                          ? 'signal-fire'
-                          : 'late-night-focus',
-                  })
+                  navigation.navigate('Search', { query: album.title })
                 }
               />
             ))}
@@ -290,7 +341,11 @@ export function HomeScreen({ navigation }) {
               },
             ]}
           >
-            {POPULAR_ARTISTS.map((artist) => (
+            {popularArtists.length === 0 ? (
+              <Text style={[typography.bodySm, { marginLeft: spacing.lg }]}>
+                Popular artists will appear when catalog play data is available.
+              </Text>
+            ) : popularArtists.map((artist) => (
               <ArtistAvatarCard
                 key={artist.id}
                 name={artist.name}
@@ -298,6 +353,7 @@ export function HomeScreen({ navigation }) {
                 onPress={() =>
                   navigation.navigate('ArtistProfile', {
                     artistName: artist.name,
+                    artistId: artist.id,
                   })
                 }
               />
