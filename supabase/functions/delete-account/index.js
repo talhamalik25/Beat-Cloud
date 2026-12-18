@@ -48,12 +48,34 @@ Deno.serve(async (request) => {
       return jsonResponse({ error: 'The current session is invalid.' }, 401);
     }
 
+    const profileAvatarPath = `${data.user.id}/avatar`;
     const { error: avatarError } = await admin.storage
       .from('profile-avatars')
-      .remove([`${data.user.id}/avatar`]);
+      .remove([profileAvatarPath]);
+    if (avatarError) throw avatarError;
 
-    if (avatarError) {
-      return jsonResponse({ error: 'Could not remove the profile image.' }, 500);
+    const playlistCoverBucket = admin.storage.from('playlist-covers');
+    const removePlaylistCovers = async (prefix = '', collected = []) => {
+      const { data: entries, error: listError } = await playlistCoverBucket.list(
+        prefix,
+        { limit: 1000, offset: 0 }
+      );
+      if (listError) throw listError;
+      for (const entry of entries ?? []) {
+        const nextPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+        if (entry.id == null) {
+          await removePlaylistCovers(nextPath, collected);
+        } else {
+          collected.push(nextPath);
+        }
+      }
+      return collected;
+    };
+    const playlistCoverPaths = await removePlaylistCovers(data.user.id);
+    if (playlistCoverPaths.length > 0) {
+      const { error: coverError } =
+        await playlistCoverBucket.remove(playlistCoverPaths);
+      if (coverError) throw coverError;
     }
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(data.user.id);

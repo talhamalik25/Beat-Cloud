@@ -248,6 +248,7 @@ export function PlayerProvider({ children }) {
         providerTrackId,
         durationSeconds: elapsed,
         playSessionId: sessionId,
+        track: currentTrack,
       }).catch((error) => {
         console.error('Unable to record provider listening history', error);
       });

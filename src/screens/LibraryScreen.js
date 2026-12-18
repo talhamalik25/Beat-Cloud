@@ -19,6 +19,7 @@ import {
   SectionHeader,
 } from '../components';
 import { useAuth } from '../context/AuthContext';
+import { usePlayer } from '../context/PlayerContext';
 import { getUserLibrary } from '../lib/library';
 import { createPlaylist, uploadPlaylistCover } from '../lib/playlists';
 import { LIBRARY_FILTERS } from '../data/libraryData';
@@ -32,6 +33,7 @@ const TOP_EDGES = ['top', 'left', 'right'];
 export function LibraryScreen({ navigation, route }) {
   const { colors, radius, spacing, typography } = useTheme();
   const { user } = useAuth();
+  const { selectTrack } = usePlayer();
   const [selectedFilter, setSelectedFilter] = useState(
     route.params?.filter && LIBRARY_FILTERS.includes(route.params.filter)
       ? route.params.filter
@@ -577,7 +579,8 @@ export function LibraryScreen({ navigation, route }) {
                       artistName: item.title,
                     });
                   } else {
-                    openPlaylistDetails(item);
+                    selectTrack(item, [], 'Recently Played');
+                    navigation.navigate('FullPlayer');
                   }
                 }}
               />

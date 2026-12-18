@@ -4,6 +4,7 @@ import {
   getSavedAlbums,
 } from './favorites';
 import { getMyPlaylists, getSavedPlaylists } from './playlists';
+import { getRecentlyPlayedSongs } from './listening';
 
 export async function getUserLibrary({ limit = 50 } = {}) {
   const [
@@ -12,12 +13,14 @@ export async function getUserLibrary({ limit = 50 } = {}) {
     albums,
     followedArtists,
     favorites,
+    recentlyPlayed,
   ] = await Promise.all([
     getMyPlaylists({ limit }),
     getSavedPlaylists({ limit }),
     getSavedAlbums({ limit }),
     getFollowedArtists({ limit }),
     getFavoriteSongs({ limit }),
+    getRecentlyPlayedSongs({ limit }),
   ]);
 
   const playlistsById = new Map();
@@ -44,5 +47,9 @@ export async function getUserLibrary({ limit = 50 } = {}) {
     favoriteSongs: favorites.items,
     unavailableFavoriteCount: favorites.unavailableCount,
     unavailableFollowedArtistCount: followedArtists.unavailableCount,
+    recentlyPlayed: recentlyPlayed.map((track) => ({
+      ...track,
+      subtitle: track.artist ? `Played · ${track.artist}` : 'Recently played',
+    })),
   };
 }

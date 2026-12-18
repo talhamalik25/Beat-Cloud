@@ -56,71 +56,66 @@ export async function toggleFavorite(track) {
     throw new Error('Choose a track to favorite.');
   }
   const userId = await getRequiredUserId();
-  const provider = track.audioProvider ?? null;
-
-  if (provider) {
-    const providerTrackId = track.providerTrackId ?? track.audiusId;
-    if (typeof providerTrackId !== 'string' || !providerTrackId) {
-      throw new Error('This provider track is missing its track ID.');
-    }
-
+  const songId = track.id;
+  if (isUuid(songId)) {
     const { data, error } = await supabase
-      .from('provider_favorites')
-      .select('provider_track_id')
+      .from('favorites')
+      .select('song_id')
       .eq('user_id', userId)
-      .eq('provider', provider)
-      .eq('provider_track_id', providerTrackId)
+      .eq('song_id', songId)
       .maybeSingle();
     if (error) throw error;
 
     if (data) {
       const { error: deleteError } = await supabase
-        .from('provider_favorites')
+        .from('favorites')
         .delete()
         .eq('user_id', userId)
-        .eq('provider', provider)
-        .eq('provider_track_id', providerTrackId);
+        .eq('song_id', songId);
       if (deleteError) throw deleteError;
       return false;
     }
 
     const { error: insertError } = await supabase
-      .from('provider_favorites')
-      .insert({
-        user_id: userId,
-        provider,
-        provider_track_id: providerTrackId,
-      });
+      .from('favorites')
+      .insert({ user_id: userId, song_id: songId });
     if (insertError) throw insertError;
     return true;
   }
 
-  const songId = track.id;
-  if (!isUuid(songId)) {
-    throw new Error('Only catalog songs with a valid ID can be saved.');
+  const provider = track.audioProvider ?? null;
+  const providerTrackId = track.providerTrackId ?? track.audiusId;
+  if (!provider || typeof providerTrackId !== 'string' || !providerTrackId) {
+    throw new Error('Choose a catalog or provider track to save.');
   }
 
   const { data, error } = await supabase
-    .from('favorites')
-    .select('song_id')
+    .from('provider_favorites')
+    .select('provider_track_id')
     .eq('user_id', userId)
-    .eq('song_id', songId)
+    .eq('provider', provider)
+    .eq('provider_track_id', providerTrackId)
     .maybeSingle();
   if (error) throw error;
 
   if (data) {
     const { error: deleteError } = await supabase
-      .from('favorites')
+      .from('provider_favorites')
       .delete()
       .eq('user_id', userId)
-      .eq('song_id', songId);
+      .eq('provider', provider)
+      .eq('provider_track_id', providerTrackId);
     if (deleteError) throw deleteError;
     return false;
   }
 
   const { error: insertError } = await supabase
-    .from('favorites')
-    .insert({ user_id: userId, song_id: songId });
+    .from('provider_favorites')
+    .insert({
+      user_id: userId,
+      provider,
+      provider_track_id: providerTrackId,
+    });
   if (insertError) throw insertError;
   return true;
 }

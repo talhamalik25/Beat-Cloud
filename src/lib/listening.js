@@ -60,6 +60,7 @@ export async function recordProviderSongPlay({
   providerTrackId,
   durationSeconds,
   playSessionId,
+  track,
 }) {
   await getRequiredUserId();
   if (
@@ -87,6 +88,9 @@ export async function recordProviderSongPlay({
     p_provider_track_id: providerTrackId.trim(),
     p_duration_listened_seconds: Math.round(durationSeconds),
     p_play_session_id: playSessionId,
+    p_track_snapshot: track && typeof track === 'object'
+      ? JSON.parse(JSON.stringify(track))
+      : {},
   });
   if (error) throw error;
   return data === true;
