@@ -15,7 +15,12 @@ export function SearchResultRow({
 }) {
   const { colors, radius, spacing, typography } = useTheme();
   const isSong = item.type === 'song';
+  const isYouTubeVideo =
+    item.type === 'video' && item.audioProvider === 'youtube';
   const isArtist = item.type === 'artist';
+  const isITunesPreview = item.audioProvider === 'itunes' && item.isPreview;
+  const isITunesPlayable =
+    isITunesPreview && typeof item.previewUrl === 'string';
 
   return (
     <Pressable
@@ -34,21 +39,40 @@ export function SearchResultRow({
         pressed && styles.pressed,
       ]}
     >
-      <Image
-        source={
-          typeof item.artworkUrl === 'string'
-            ? { uri: item.artworkUrl }
-            : item.artworkUrl
-        }
-        style={[
-          styles.artwork,
-          {
-            borderRadius: isArtist ? radius.full : radius.thumb,
-            backgroundColor: colors.surfaceHigh,
-          },
-        ]}
-        resizeMode="cover"
-      />
+      {item.artworkUrl ? (
+        <Image
+          source={
+            typeof item.artworkUrl === 'string'
+              ? { uri: item.artworkUrl }
+              : item.artworkUrl
+          }
+          style={[
+            styles.artwork,
+            {
+              borderRadius: isArtist ? radius.full : radius.thumb,
+              backgroundColor: colors.surfaceHigh,
+            },
+          ]}
+          resizeMode="cover"
+        />
+      ) : (
+        <View
+          style={[
+            styles.artwork,
+            styles.artworkPlaceholder,
+            {
+              borderRadius: isArtist ? radius.full : radius.thumb,
+              backgroundColor: colors.surfaceHigh,
+            },
+          ]}
+        >
+          <MaterialIcons
+            name="music-note"
+            size={20}
+            color={colors.secondaryText}
+          />
+        </View>
+      )}
       <View style={styles.meta}>
         <Text
           style={[
@@ -60,22 +84,64 @@ export function SearchResultRow({
           {item.title}
         </Text>
         <Text style={typography.bodySm} numberOfLines={1}>
-          {item.subtitle}
+          {isYouTubeVideo && item.duration
+            ? `${item.subtitle} · ${item.duration}`
+            : item.subtitle}
         </Text>
       </View>
 
-      {isSong ? (
+      {isYouTubeVideo ? (
         <View
           style={[
             styles.playPill,
             {
-              backgroundColor: colors.primaryOrange,
+              backgroundColor: colors.elevatedSurface,
+              borderColor: colors.primaryOrange,
+              borderWidth: 1,
               borderRadius: radius.full,
             },
           ]}
         >
-          <Text style={[typography.labelSm, { color: colors.onPrimary }]}>
-            {isSelected ? 'Selected' : 'Play'}
+          <Text
+            style={[
+              typography.labelSm,
+              {
+                color: colors.primaryOrange,
+              },
+            ]}
+          >
+            YouTube
+          </Text>
+        </View>
+      ) : isSong ? (
+        <View
+          style={[
+            styles.playPill,
+            {
+              backgroundColor: isITunesPreview
+                ? isITunesPlayable
+                  ? colors.primaryOrange
+                  : colors.surfaceHigh
+                : colors.primaryOrange,
+              borderRadius: radius.full,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              typography.labelSm,
+              {
+                color: isITunesPreview && !isITunesPlayable
+                  ? colors.secondaryText
+                  : colors.onPrimary,
+              },
+            ]}
+          >
+            {isITunesPreview
+              ? isITunesPlayable
+                ? isSelected ? 'Preview Selected' : 'Preview'
+                : 'No preview'
+              : isSelected ? 'Selected' : 'Play'}
           </Text>
         </View>
       ) : item.type === 'album' && onSave ? (
@@ -115,6 +181,10 @@ const styles = StyleSheet.create({
   artwork: {
     width: 48,
     height: 48,
+  },
+  artworkPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   meta: {
     flex: 1,

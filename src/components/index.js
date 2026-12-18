@@ -16,4 +16,5 @@ export { ScreenContainer } from './ScreenContainer';
 export { SearchBar } from './SearchBar';
 export { SearchResultRow } from './SearchResultRow';
 export { SectionHeader } from './SectionHeader';
+export { SkeletonBox } from './SkeletonBox';
 export { SongRow } from './SongRow';

@@ -28,6 +28,24 @@ const providers = new Map([
       return resolveAudiusStream(id);
     },
   ],
+  [
+    'itunes',
+    (track) => {
+      if (!track.previewUrl) {
+        throw new MusicProviderError(
+          'This iTunes track has no playable preview.',
+          'preview_unavailable'
+        );
+      }
+      if (track.isPreview !== true) {
+        throw new MusicProviderError(
+          'Only iTunes preview playback is supported.',
+          'preview_required'
+        );
+      }
+      return track.previewUrl;
+    },
+  ],
 ]);
 
 export function registerMusicProvider(name, resolver) {
@@ -83,6 +101,12 @@ export async function resolvePlayableStream(track) {
 
   const providerName =
     track.audioProvider ?? (track.audiusId ? 'audius' : null);
+  if (providerName === 'youtube' || track.type === 'video') {
+    throw new MusicProviderError(
+      'YouTube videos must be played in the dedicated embedded video player.',
+      'unsupported_audio_provider'
+    );
+  }
   if (providerName) {
     const resolver = providers.get(providerName);
     if (!resolver) {

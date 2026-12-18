@@ -7,10 +7,13 @@ import {
   SearchBar,
   SearchResultRow,
   SectionHeader,
+  SkeletonBox,
 } from '../components';
 import { getSavedAlbums, saveAlbum, unsaveAlbum } from '../lib/favorites';
 import { getSongsByGenre } from '../lib/catalog';
 import { searchAudius, searchAudiusAlbums } from '../lib/audius';
+import { searchITunes } from '../lib/itunes';
+import { searchYouTubeVideos } from '../lib/youtube';
 import {
   clearSearchHistory,
   getGenres,
@@ -24,6 +27,30 @@ import { useTheme } from '../theme';
 
 const TOP_EDGES = ['top', 'left', 'right'];
 const PAGE_SIZE = 10;
+
+function normalizeSearchKey(value) {
+  return typeof value === 'string'
+    ? value
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+    : '';
+}
+
+function deduplicateSongResults(...groups) {
+  const seen = new Set();
+  return groups.flatMap((group) =>
+    (Array.isArray(group) ? group : []).filter((item) => {
+      if (!item || item.type !== 'song') return false;
+      const key = `${normalizeSearchKey(item.title)}::${normalizeSearchKey(item.artist)}`;
+      if (!key || key === '::' || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+  );
+}
 
 function getSubtitle(item) {
   if (item.type === 'artist') return 'Artist';
@@ -50,6 +77,7 @@ export function SearchScreen({ navigation, route }) {
   const [selectedSongId, setSelectedSongId] = useState(null);
   const [searchResults, setSearchResults] = useState({
     songs: [],
+    videos: [],
     artists: [],
     albums: [],
     genres: [],
@@ -130,6 +158,7 @@ export function SearchScreen({ navigation, route }) {
     if (normalizedQuery) {
       return [
         ...searchResults.songs,
+        ...searchResults.videos,
         ...searchResults.artists,
         ...searchResults.albums,
         ...searchResults.genres,
@@ -150,7 +179,13 @@ export function SearchScreen({ navigation, route }) {
     let active = true;
     const trimmed = normalizedQuery;
     if (!trimmed && selectedCategory === null) {
-      setSearchResults({ songs: [], artists: [], albums: [], genres: [] });
+      setSearchResults({
+        songs: [],
+        videos: [],
+        artists: [],
+        albums: [],
+        genres: [],
+      });
       setCategoryResults([]);
       setIsSearching(false);
       setSearchFailed(false);
@@ -209,10 +244,27 @@ export function SearchScreen({ navigation, route }) {
         searchMusic(trimmed, { limit: PAGE_SIZE, offset }),
         searchAudius(trimmed, { limit: PAGE_SIZE, offset }),
         searchAudiusAlbums(trimmed, { limit: PAGE_SIZE, offset }),
+        offset === 0
+          ? searchITunes(trimmed, { limit: PAGE_SIZE, country: 'pk' })
+          : Promise.resolve([]),
+        offset === 0
+          ? searchYouTubeVideos(trimmed, {
+              maxResults: 20,
+              regionCode: 'PK',
+              relevanceLanguage: 'ur',
+              videoCategoryId: '10',
+            })
+          : Promise.resolve({ items: [] }),
       ]);
       if (!active) return;
 
-      const [catalogResult, audiusResult, audiusAlbumsResult] = results;
+      const [
+        catalogResult,
+        audiusResult,
+        audiusAlbumsResult,
+        iTunesResult,
+        youTubeResult,
+      ] = results;
       const errors = results
         .filter((result) => result.status === 'rejected')
         .map((result) => result.reason);
@@ -234,14 +286,25 @@ export function SearchScreen({ navigation, route }) {
         audiusAlbumsResult.status === 'fulfilled'
           ? audiusAlbumsResult.value
           : [];
+      const iTunesTracks =
+        iTunesResult.status === 'fulfilled' && Array.isArray(iTunesResult.value)
+          ? iTunesResult.value
+          : [];
+      const youTubeVideos =
+        youTubeResult.status === 'fulfilled' &&
+        Array.isArray(youTubeResult.value?.items)
+          ? youTubeResult.value.items
+          : [];
       const nextResults = {
-        songs: [
-          ...(catalog?.songs.items ?? []).map((item) => ({
+        songs: deduplicateSongResults(
+          (catalog?.songs.items ?? []).map((item) => ({
             ...item,
             subtitle: getSubtitle(item),
           })),
-          ...(audius?.tracks ?? []),
-        ],
+          audius?.tracks ?? [],
+          iTunesTracks
+        ),
+        videos: youTubeVideos,
         artists: [
           ...(catalog?.artists.items ?? []).map((item) => ({
             ...item,
@@ -269,6 +332,7 @@ export function SearchScreen({ navigation, route }) {
           ? nextResults
           : {
               songs: [...previous.songs, ...nextResults.songs],
+              videos: [...previous.videos, ...nextResults.videos],
               artists: [...previous.artists, ...nextResults.artists],
               albums: [...previous.albums, ...nextResults.albums],
               genres: [...previous.genres, ...nextResults.genres],
@@ -386,7 +450,19 @@ export function SearchScreen({ navigation, route }) {
       return;
     }
 
+    if (item.type === 'video' && item.audioProvider === 'youtube') {
+      navigation.navigate('YouTubePlayer', { video: item });
+      return;
+    }
+
     if (item.type === 'song') {
+      if (item.audioProvider === 'itunes' && !item.previewUrl) {
+        setSelectedSongId(null);
+        setSearchError(
+          'This iTunes result has no playable preview. Metadata is available, but playback is unavailable.'
+        );
+        return;
+      }
       setSelectedSongId((prev) => (prev === item.id ? null : item.id));
       const songResults = filteredResults.filter(
         (result) => result.type === 'song'
@@ -521,7 +597,11 @@ export function SearchScreen({ navigation, route }) {
               onActionPress={handleClearFilters}
             />
             {isSearching && filteredResults.length === 0 ? (
-              <Text style={typography.bodySm}>Searching the catalog...</Text>
+              <View style={{ gap: spacing.sm }}>
+                {[0, 1, 2, 3, 4].map((idx) => (
+                  <SkeletonBox key={idx} height={64} borderRadius={radius.md} />
+                ))}
+              </View>
             ) : searchFailed ? (
               <View style={[styles.errorState, { gap: spacing.sm }]}>
                 <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
@@ -538,26 +618,65 @@ export function SearchScreen({ navigation, route }) {
                 </Pressable>
               </View>
             ) : filteredResults.length > 0 ? (
-              <View style={{ gap: spacing.sm }}>
+              <View style={{ gap: spacing.lg }}>
                 {searchError ? (
                   <Text style={[typography.bodySm, { color: colors.secondaryText }]}>
                     {searchError}
                   </Text>
                 ) : null}
-                {filteredResults.map((item) => (
-                  <SearchResultRow
-                    key={`${item.type}-${item.id}`}
-                    item={item}
-                    isSelected={item.type === 'song' && selectedSongId === item.id}
-                    isSaved={Boolean(savedAlbumIds[item.id])}
-                    onSave={
-                      item.type === 'album' && !item.audiusId
-                        ? () => void handleToggleAlbumSave(item)
-                        : undefined
-                    }
-                    onPress={() => handleResultPress(item)}
-                  />
-                ))}
+                {normalizedQuery ? (
+                  [
+                    { key: 'songs', title: 'Songs', items: searchResults.songs },
+                    { key: 'videos', title: 'YouTube Videos', items: searchResults.videos },
+                    { key: 'artists', title: 'Artists', items: searchResults.artists },
+                    { key: 'albums', title: 'Albums', items: searchResults.albums },
+                    { key: 'genres', title: 'Genres', items: searchResults.genres },
+                  ]
+                    .filter((group) => group.items.length > 0)
+                    .map((group) => (
+                      <View key={group.key} style={{ gap: spacing.sm }}>
+                        <Text
+                          style={[
+                            typography.label,
+                            { color: colors.secondaryText },
+                          ]}
+                        >
+                          {group.title}
+                        </Text>
+                        {group.items.map((item) => (
+                          <SearchResultRow
+                            key={`${item.type}-${item.id}`}
+                            item={item}
+                            isSelected={item.type === 'song' && selectedSongId === item.id}
+                            isSaved={Boolean(savedAlbumIds[item.id])}
+                            onSave={
+                              item.type === 'album' && !item.audiusId
+                                ? () => void handleToggleAlbumSave(item)
+                                : undefined
+                            }
+                            onPress={() => handleResultPress(item)}
+                          />
+                        ))}
+                      </View>
+                    ))
+                ) : (
+                  <View style={{ gap: spacing.sm }}>
+                    {filteredResults.map((item) => (
+                      <SearchResultRow
+                        key={`${item.type}-${item.id}`}
+                        item={item}
+                        isSelected={item.type === 'song' && selectedSongId === item.id}
+                        isSaved={Boolean(savedAlbumIds[item.id])}
+                        onSave={
+                          item.type === 'album' && !item.audiusId
+                            ? () => void handleToggleAlbumSave(item)
+                            : undefined
+                        }
+                        onPress={() => handleResultPress(item)}
+                      />
+                    ))}
+                  </View>
+                )}
                 {hasMore ? (
                   <Pressable
                     onPress={() => setOffset((current) => current + PAGE_SIZE)}

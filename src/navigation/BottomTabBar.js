@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MiniPlayer } from '../components';
-import { MINI_PLAYER_TRACK } from '../data/homeData';
 import { useTheme } from '../theme';
 
 const TAB_ICONS = {
@@ -13,7 +12,7 @@ const TAB_ICONS = {
 };
 
 const TAB_ROUTES = new Set(['Home', 'Search', 'Library', 'Profile']);
-const FULLSCREEN_ROUTES = new Set(['FullPlayer', 'Queue']);
+const FULLSCREEN_ROUTES = new Set(['FullPlayer', 'Queue', 'YouTubePlayer']);
 
 /**
  * Custom bottom chrome rendering the persistent MiniPlayer above the 4-tab bar,
@@ -44,7 +43,6 @@ export function BottomTabBar({ state, descriptors, navigation }) {
       ]}
     >
       <MiniPlayer
-        track={MINI_PLAYER_TRACK}
         onPress={() => navigation.navigate('FullPlayer')}
       />
 

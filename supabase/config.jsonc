@@ -463,6 +463,10 @@
     "delete-account": {
       "entrypoint": "./functions/delete-account/index.js",
       "verify_jwt": true
+    },
+    "youtube-proxy": {
+      "entrypoint": "./functions/youtube-proxy/index.ts",
+      "verify_jwt": true
     }
   },
 

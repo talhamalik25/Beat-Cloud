@@ -9,6 +9,7 @@ import {
   ProfileScreen,
   QueueScreen,
   SearchScreen,
+  YouTubePlayerScreen,
 } from '../screens';
 import { BottomTabBar } from './BottomTabBar';
 
@@ -37,6 +38,7 @@ export function MainTabNavigator() {
       <Tab.Screen name="Queue" component={QueueScreen} />
       <Tab.Screen name="ArtistProfile" component={ArtistProfileScreen} />
       <Tab.Screen name="GlobalRankings" component={GlobalRankingsScreen} />
+      <Tab.Screen name="YouTubePlayer" component={YouTubePlayerScreen} />
     </Tab.Navigator>
   );
 }

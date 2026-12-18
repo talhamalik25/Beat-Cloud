@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ScreenContainer, SectionHeader } from '../components';
+import { ScreenContainer, SectionHeader, SkeletonBox } from '../components';
 import { usePlayer } from '../context/PlayerContext';
 import {
   getArtistById,
@@ -24,9 +24,9 @@ const HORIZONTAL_EDGES = ['left', 'right'];
 export function ArtistProfileScreen({ navigation, route }) {
   const { colors, radius, spacing, typography } = useTheme();
   const insets = useSafeAreaInsets();
-  const { selectTrack } = usePlayer();
+  const { currentTrack, selectTrack } = usePlayer();
 
-  const artistName = route?.params?.artistName ?? 'Kaelen Vance';
+  const artistName = route?.params?.artistName ?? 'Artist';
   const audiusArtist = route?.params?.audiusArtist ?? null;
   const catalogArtistId = route?.params?.artistId ?? null;
 
@@ -194,10 +194,17 @@ export function ArtistProfileScreen({ navigation, route }) {
   };
 
   const handlePlayTopTrack = () => {
-    const firstSong = artist.popularSongs[0];
-    if (!firstSong) return;
+    if (artist.popularSongs.length === 0) return;
+    const queueList = [...artist.popularSongs];
+    if (isShuffled) {
+      for (let i = queueList.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queueList[i], queueList[j]] = [queueList[j], queueList[i]];
+      }
+    }
+    const firstSong = queueList[0];
     setActiveSongId(firstSong.id);
-    selectTrack(firstSong, artist.popularSongs.slice(1), artist.name);
+    selectTrack(firstSong, queueList.slice(1), artist.name);
     navigation.navigate('FullPlayer');
   };
 
@@ -217,16 +224,22 @@ export function ArtistProfileScreen({ navigation, route }) {
         ]}
       >
         {/* Artist Hero Banner */}
-        <View style={styles.heroContainer}>
-          <Image
-            source={
-              typeof artist.avatarUrl === 'string'
-                ? { uri: artist.avatarUrl }
-                : artist.avatarUrl
-            }
-            style={StyleSheet.absoluteFillObject}
-            resizeMode="cover"
-          />
+        <View style={[styles.heroContainer, { backgroundColor: colors.elevatedSurface }]}>
+          {artist.avatarUrl ? (
+            <Image
+              source={
+                typeof artist.avatarUrl === 'string'
+                  ? { uri: artist.avatarUrl }
+                  : artist.avatarUrl
+              }
+              style={StyleSheet.absoluteFillObject}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={[StyleSheet.absoluteFillObject, styles.heroFallback]}>
+              <MaterialIcons name="person" size={84} color={colors.secondaryText} />
+            </View>
+          )}
           <LinearGradient
             colors={['transparent', 'rgba(10, 10, 10, 0.6)', colors.background]}
             locations={[0, 0.55, 1]}
@@ -620,6 +633,10 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 288,
     overflow: 'hidden',
+  },
+  heroFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   heroTopBar: {
     position: 'absolute',

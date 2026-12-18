@@ -1,5 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePlayer } from '../context/PlayerContext';
 import { useTheme } from '../theme';
 
@@ -26,7 +26,11 @@ export function MiniPlayer({ track, onPress }) {
     return null;
   }
 
-  const progressWidth = `${Math.round((progress ?? 0.6) * 100)}%`;
+  const progressWidth = `${Math.round((progress ?? 0) * 100)}%`;
+  const artistSubtitle =
+    activeTrack.audioProvider === 'itunes' && activeTrack.isPreview
+      ? `Preview · ${activeTrack.artist}`
+      : activeTrack.artist;
 
   return (
     <View style={styles.wrapper}>
@@ -52,27 +56,46 @@ export function MiniPlayer({ track, onPress }) {
             pressed && styles.pressed,
           ]}
         >
-          <Image
-            source={
-              typeof activeTrack.artworkUrl === 'string'
-                ? { uri: activeTrack.artworkUrl }
-                : activeTrack.artworkUrl
-            }
-            style={[
-              styles.artwork,
-              {
-                borderRadius: radius.thumb,
-                backgroundColor: colors.surface,
-              },
-            ]}
-            resizeMode="cover"
-          />
+          {activeTrack.artworkUrl ? (
+            <Image
+              source={
+                typeof activeTrack.artworkUrl === 'string'
+                  ? { uri: activeTrack.artworkUrl }
+                  : activeTrack.artworkUrl
+              }
+              style={[
+                styles.artwork,
+                {
+                  borderRadius: radius.thumb,
+                  backgroundColor: colors.surface,
+                },
+              ]}
+              resizeMode="cover"
+            />
+          ) : (
+            <View
+              style={[
+                styles.artwork,
+                styles.artworkPlaceholder,
+                {
+                  borderRadius: radius.thumb,
+                  backgroundColor: colors.surface,
+                },
+              ]}
+            >
+              <MaterialIcons
+                name="music-note"
+                size={18}
+                color={colors.secondaryText}
+              />
+            </View>
+          )}
           <View style={styles.meta}>
             <Text style={typography.titleMd} numberOfLines={1}>
               {activeTrack.title}
             </Text>
             <Text style={typography.bodySm} numberOfLines={1}>
-              {activeTrack.artist}
+              {artistSubtitle}
             </Text>
           </View>
         </Pressable>
@@ -112,11 +135,15 @@ export function MiniPlayer({ track, onPress }) {
             pressed && styles.pressed,
           ]}
         >
-          <MaterialIcons
-            name={isPlaying ? 'pause' : 'play-arrow'}
-            size={18}
-            color={colors.onPrimary}
-          />
+          {isLoading ? (
+            <ActivityIndicator size="small" color={colors.onPrimary} />
+          ) : (
+            <MaterialIcons
+              name={playbackError ? 'refresh' : isPlaying ? 'pause' : 'play-arrow'}
+              size={18}
+              color={colors.onPrimary}
+            />
+          )}
         </Pressable>
 
         <View
@@ -162,6 +189,10 @@ const styles = StyleSheet.create({
   artwork: {
     width: 40,
     height: 40,
+  },
+  artworkPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   meta: {
     flex: 1,

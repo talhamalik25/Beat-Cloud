@@ -12,3 +12,4 @@ export { ProfileScreen } from './ProfileScreen';
 export { QueueScreen } from './QueueScreen';
 export { SearchScreen } from './SearchScreen';
 export { SplashScreen } from './SplashScreen';
+export { YouTubePlayerScreen } from './YouTubePlayerScreen';

@@ -12,7 +12,7 @@ export const LIBRARY_USER = {
   avatarUrl: AVATAR_ALEX,
 };
 
-export const LIBRARY_FILTERS = ['All', 'Playlists', 'Albums'];
+export const LIBRARY_FILTERS = ['All', 'Playlists', 'Albums', 'Artists'];
 
 export const LIKED_SONGS_SUMMARY = {
   id: 'liked-songs',

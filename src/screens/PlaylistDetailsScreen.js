@@ -17,6 +17,7 @@ import {
   SearchBar,
   SearchResultRow,
   SectionHeader,
+  SkeletonBox,
 } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { formatSeconds, usePlayer } from '../context/PlayerContext';
@@ -330,9 +331,14 @@ export function PlaylistDetailsScreen({ navigation, route }) {
   if (isLoading) {
     return (
       <ScreenContainer edges={TOP_EDGES} padded>
-        <View style={styles.centerState}>
-          <ActivityIndicator color={colors.primaryOrange} />
-          <Text style={typography.bodySm}>Loading playlist...</Text>
+        <View style={{ gap: spacing.lg, paddingTop: spacing.xl }}>
+          <SkeletonBox width={180} height={180} borderRadius={radius.lg} style={{ alignSelf: 'center' }} />
+          <SkeletonBox width="60%" height={24} style={{ alignSelf: 'center' }} />
+          <View style={{ gap: spacing.sm }}>
+            {[0, 1, 2, 3, 4].map((idx) => (
+              <SkeletonBox key={idx} height={60} borderRadius={radius.md} />
+            ))}
+          </View>
         </View>
       </ScreenContainer>
     );
@@ -341,18 +347,28 @@ export function PlaylistDetailsScreen({ navigation, route }) {
   if (loadError || !playlistData) {
     return (
       <ScreenContainer edges={TOP_EDGES} padded>
-        <View style={styles.centerState}>
+        <View style={[styles.centerState, { gap: spacing.md }]}>
           <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
             {loadError ?? 'Playlist details are unavailable.'}
           </Text>
-          <Pressable
-            onPress={refreshPlaylist}
-            accessibilityRole="button"
-          >
-            <Text style={[typography.labelSm, { color: colors.primaryOrange }]}>
-              Retry
-            </Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: spacing.md }}>
+            <Pressable
+              onPress={() => navigation.goBack()}
+              accessibilityRole="button"
+            >
+              <Text style={[typography.labelSm, { color: colors.secondaryText }]}>
+                Back
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={refreshPlaylist}
+              accessibilityRole="button"
+            >
+              <Text style={[typography.labelSm, { color: colors.primaryOrange }]}>
+                Retry
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </ScreenContainer>
     );

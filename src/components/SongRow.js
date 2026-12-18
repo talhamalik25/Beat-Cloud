@@ -40,17 +40,36 @@ export function SongRow({
           pressed && styles.pressed,
         ]}
       >
-        <Image
-          source={typeof artworkUrl === 'string' ? { uri: artworkUrl } : artworkUrl}
-          style={[
-            styles.artwork,
-            {
-              borderRadius: radius.thumb,
-              backgroundColor: colors.elevatedSurface,
-            },
-          ]}
-          resizeMode="cover"
-        />
+        {artworkUrl ? (
+          <Image
+            source={typeof artworkUrl === 'string' ? { uri: artworkUrl } : artworkUrl}
+            style={[
+              styles.artwork,
+              {
+                borderRadius: radius.thumb,
+                backgroundColor: colors.elevatedSurface,
+              },
+            ]}
+            resizeMode="cover"
+          />
+        ) : (
+          <View
+            style={[
+              styles.artwork,
+              styles.artworkPlaceholder,
+              {
+                borderRadius: radius.thumb,
+                backgroundColor: colors.elevatedSurface,
+              },
+            ]}
+          >
+            <MaterialIcons
+              name="music-note"
+              size={20}
+              color={colors.secondaryText}
+            />
+          </View>
+        )}
         <View style={styles.meta}>
           <Text
             style={[
@@ -104,6 +123,10 @@ const styles = StyleSheet.create({
   artwork: {
     width: 48,
     height: 48,
+  },
+  artworkPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   meta: {
     flex: 1,

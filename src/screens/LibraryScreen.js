@@ -12,11 +12,15 @@ import {
   View,
 } from 'react-native';
 import {
+  AlbumCard,
+  AppIconButton,
   CategoryChip,
   LibraryItemRow,
   LikedSongsCard,
   ScreenContainer,
+  SearchBar,
   SectionHeader,
+  SkeletonBox,
 } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
@@ -40,6 +44,9 @@ export function LibraryScreen({ navigation, route }) {
       : 'All'
   );
   const [sortOrder, setSortOrder] = useState('Recent');
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'grid'
+  const [isSearchVisible, setIsSearchVisible] = useState(false);
+  const [libraryQuery, setLibraryQuery] = useState('');
   const [libraryData, setLibraryData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -87,14 +94,22 @@ export function LibraryScreen({ navigation, route }) {
     () => [
       ...(libraryData?.playlists ?? []),
       ...(libraryData?.albums ?? []),
+      ...(libraryData?.artists ?? []),
     ],
     [libraryData]
   );
 
   const filteredItems = useMemo(() => {
+    const normalizedQuery = libraryQuery.trim().toLowerCase();
     const base = libraryItems.filter((item) => {
-      if (selectedFilter === 'Playlists') return item.type === 'playlist';
-      if (selectedFilter === 'Albums') return item.type === 'album';
+      if (selectedFilter === 'Playlists' && item.type !== 'playlist') return false;
+      if (selectedFilter === 'Albums' && item.type !== 'album') return false;
+      if (selectedFilter === 'Artists' && item.type !== 'artist') return false;
+      if (normalizedQuery) {
+        const titleMatch = item.title?.toLowerCase().includes(normalizedQuery);
+        const subMatch = item.subtitle?.toLowerCase().includes(normalizedQuery);
+        return Boolean(titleMatch || subMatch);
+      }
       return true;
     });
 
@@ -107,7 +122,15 @@ export function LibraryScreen({ navigation, route }) {
         new Date(b.savedAt ?? b.updatedAt ?? b.createdAt ?? 0).getTime() -
         new Date(a.savedAt ?? a.updatedAt ?? a.createdAt ?? 0).getTime()
     );
-  }, [libraryItems, selectedFilter, sortOrder]);
+  }, [libraryItems, libraryQuery, selectedFilter, sortOrder]);
+
+  const gridRows = useMemo(() => {
+    const rows = [];
+    for (let i = 0; i < filteredItems.length; i += 2) {
+      rows.push(filteredItems.slice(i, i + 2));
+    }
+    return rows;
+  }, [filteredItems]);
 
   const handleToggleSort = () => {
     setSortOrder((prev) => (prev === 'Recent' ? 'A–Z' : 'Recent'));
@@ -245,28 +268,43 @@ export function LibraryScreen({ navigation, route }) {
           </View>
         </View>
 
-        <Pressable
-          onPress={() => {
-            setIsCreating((prev) => !prev);
-            setCreateError(null);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Create playlist"
-          style={({ pressed }) => [
-            styles.createButton,
-            {
-              backgroundColor: colors.primaryOrange,
-              borderRadius: radius.full,
-              gap: spacing.xs,
-            },
-            pressed && { backgroundColor: colors.secondaryOrange },
-          ]}
-        >
-          <MaterialIcons name="add" size={16} color={colors.onPrimary} />
-          <Text style={[typography.labelSm, { color: colors.onPrimary }]}>
-            Create
-          </Text>
-        </Pressable>
+        <View style={[styles.headerActions, { gap: spacing.xs }]}>
+          <AppIconButton
+            size={38}
+            accessibilityLabel="Filter library"
+            onPress={() => {
+              setIsSearchVisible((prev) => {
+                if (prev) setLibraryQuery('');
+                return !prev;
+              });
+            }}
+            icon={({ color }) => (
+              <MaterialIcons name="search" size={20} color={color} />
+            )}
+          />
+          <Pressable
+            onPress={() => {
+              setIsCreating((prev) => !prev);
+              setCreateError(null);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Create playlist"
+            style={({ pressed }) => [
+              styles.createButton,
+              {
+                backgroundColor: colors.primaryOrange,
+                borderRadius: radius.full,
+                gap: spacing.xs,
+              },
+              pressed && { backgroundColor: colors.secondaryOrange },
+            ]}
+          >
+            <MaterialIcons name="add" size={16} color={colors.onPrimary} />
+            <Text style={[typography.labelSm, { color: colors.onPrimary }]}>
+              Create
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -434,9 +472,23 @@ export function LibraryScreen({ navigation, route }) {
           </Text>
         ) : null}
 
+        {/* Inline Library Filter Input */}
+        {isSearchVisible ? (
+          <SearchBar
+            value={libraryQuery}
+            onChangeText={setLibraryQuery}
+            onClear={() => setLibraryQuery('')}
+            placeholder="Filter playlists, albums, artists..."
+          />
+        ) : null}
+
         {/* Filter & Sort Row */}
         <View style={[styles.filterSortRow, { gap: spacing.sm }]}>
-          <View style={[styles.filterChips, { gap: spacing.sm }]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.filterChips, { gap: spacing.sm }]}
+          >
             {LIBRARY_FILTERS.map((filter) => (
               <CategoryChip
                 key={filter}
@@ -448,7 +500,7 @@ export function LibraryScreen({ navigation, route }) {
                 }}
               />
             ))}
-          </View>
+          </ScrollView>
 
           <Pressable
             onPress={handleToggleSort}
@@ -474,6 +526,27 @@ export function LibraryScreen({ navigation, route }) {
               {sortOrder}
             </Text>
           </Pressable>
+
+          <Pressable
+            onPress={() => setViewMode((prev) => (prev === 'list' ? 'grid' : 'list'))}
+            accessibilityRole="button"
+            accessibilityLabel={viewMode === 'list' ? 'Switch to grid view' : 'Switch to list view'}
+            style={({ pressed }) => [
+              styles.viewToggleBtn,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: radius.full,
+              },
+              pressed && styles.pressed,
+            ]}
+          >
+            <MaterialIcons
+              name={viewMode === 'list' ? 'grid-view' : 'view-list'}
+              size={18}
+              color={colors.primaryText}
+            />
+          </Pressable>
         </View>
 
         {/* Liked Songs Highlight */}
@@ -495,11 +568,17 @@ export function LibraryScreen({ navigation, route }) {
           </Text>
         ) : null}
 
-        {/* User-Created Playlists & Saved Albums */}
+        {/* User-Created Playlists, Saved Albums & Followed Artists */}
         <View style={[styles.section, { gap: spacing.md }]}>
-          <SectionHeader title="Playlists & Saved Albums" />
+          <SectionHeader
+            title={selectedFilter === 'All' ? 'Your Collection' : selectedFilter}
+          />
           {isLoading ? (
-            <ActivityIndicator color={colors.primaryOrange} />
+            <View style={{ gap: spacing.sm }}>
+              {[0, 1, 2, 3].map((idx) => (
+                <SkeletonBox key={idx} height={64} borderRadius={radius.md} />
+              ))}
+            </View>
           ) : loadError ? (
             <View style={[styles.libraryStatus, { gap: spacing.sm }]}>
               <Text style={[typography.bodySm, { color: colors.secondaryOrange }]}>
@@ -515,48 +594,67 @@ export function LibraryScreen({ navigation, route }) {
               </Pressable>
             </View>
           ) : filteredItems.length > 0 ? (
-            <View style={{ gap: spacing.sm }}>
-              {filteredItems.map((item) => (
-                <LibraryItemRow
-                  key={`${item.type}-${item.id}`}
-                  title={item.title}
-                  subtitle={item.subtitle}
-                  artworkUrl={item.artworkUrl}
-                  showMore={item.type === 'playlist'}
-                  onPress={() => openLibraryItem(item)}
-                  onMorePress={() => openLibraryItem(item)}
-                />
-              ))}
-            </View>
+            viewMode === 'grid' ? (
+              <View style={{ gap: spacing.md }}>
+                {gridRows.map((row, rowIndex) => (
+                  <View key={`lib-grid-${rowIndex}`} style={[styles.gridRow, { gap: spacing.md }]}>
+                    {row.map((item) => (
+                      <View key={`${item.type}-${item.id}`} style={styles.gridItem}>
+                        <AlbumCard
+                          title={item.title}
+                          subtitle={item.subtitle}
+                          artworkUrl={item.artworkUrl}
+                          onPress={() => openLibraryItem(item)}
+                        />
+                      </View>
+                    ))}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <View style={{ gap: spacing.sm }}>
+                {filteredItems.map((item) => (
+                  <LibraryItemRow
+                    key={`${item.type}-${item.id}`}
+                    title={item.title}
+                    subtitle={item.subtitle}
+                    artworkUrl={item.artworkUrl}
+                    isArtist={item.type === 'artist'}
+                    showMore={item.type === 'playlist'}
+                    onPress={() => openLibraryItem(item)}
+                    onMorePress={() => openLibraryItem(item)}
+                  />
+                ))}
+              </View>
+            )
           ) : (
-            <Text style={typography.bodySm}>
-              {selectedFilter === 'Albums'
-                ? 'Saved albums will appear here.'
-                : 'Your playlists and saved albums will appear here.'}
-            </Text>
-          )}
-        </View>
-
-        {/* Followed Artists */}
-        <View style={[styles.section, { gap: spacing.md }]}>
-          <SectionHeader title="Followed Artists" />
-          {libraryData?.artists.length ? (
-            <View style={{ gap: spacing.sm }}>
-              {libraryData.artists.map((item) => (
-                <LibraryItemRow
-                  key={item.id}
-                  title={item.title}
-                  subtitle={item.subtitle}
-                  artworkUrl={item.artworkUrl}
-                  isArtist
-                  onPress={() => openLibraryItem(item)}
-                />
-              ))}
+            <View
+              style={[
+                styles.emptyState,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  borderRadius: radius.md,
+                  padding: spacing.lg,
+                  gap: spacing.xs,
+                },
+              ]}
+            >
+              <Text style={typography.titleMd}>
+                {libraryQuery.trim()
+                  ? 'No matching items'
+                  : selectedFilter === 'Albums'
+                    ? 'No saved albums yet'
+                    : selectedFilter === 'Artists'
+                      ? 'No followed artists yet'
+                      : 'Your library is empty'}
+              </Text>
+              <Text style={typography.bodySm}>
+                {libraryQuery.trim()
+                  ? 'Try a different filter or clear your search.'
+                  : 'Create a playlist or save music from Search to build your library.'}
+              </Text>
             </View>
-          ) : (
-            <Text style={typography.bodySm}>
-              Artists you follow will appear here.
-            </Text>
           )}
         </View>
 
@@ -565,7 +663,7 @@ export function LibraryScreen({ navigation, route }) {
           <SectionHeader title="Recently Played" />
           <View style={{ gap: spacing.sm }}>
             {libraryData?.recentlyPlayed?.length ? (
-              libraryData.recentlyPlayed.map((item) => (
+              libraryData.recentlyPlayed.map((item, index) => (
               <LibraryItemRow
                 key={item.id}
                 title={item.title}
@@ -579,7 +677,11 @@ export function LibraryScreen({ navigation, route }) {
                       artistName: item.title,
                     });
                   } else {
-                    selectTrack(item, [], 'Recently Played');
+                    selectTrack(
+                      item,
+                      libraryData.recentlyPlayed.slice(index + 1),
+                      'Recently Played'
+                    );
                     navigation.navigate('FullPlayer');
                   }
                 }}
@@ -620,6 +722,10 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   createButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -659,8 +765,24 @@ const styles = StyleSheet.create({
   filterChips: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  viewToggleBtn: {
+    width: 32,
+    height: 32,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gridRow: {
+    flexDirection: 'row',
+    width: '100%',
+  },
+  gridItem: {
     flex: 1,
-    flexWrap: 'wrap',
+    minWidth: 0,
+  },
+  emptyState: {
+    borderWidth: 1,
   },
   sortChip: {
     flexDirection: 'row',

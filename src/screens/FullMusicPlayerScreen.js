@@ -1,7 +1,15 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatSeconds, usePlayer } from '../context/PlayerContext';
 import { useTheme } from '../theme';
@@ -36,7 +44,7 @@ export function FullMusicPlayerScreen({ navigation }) {
     toggleFavorite,
   } = usePlayer();
 
-  const [showLyrics, setShowLyrics] = useState(false);
+  const [showActionsModal, setShowActionsModal] = useState(false);
   const [scrubberWidth, setScrubberWidth] = useState(1);
 
   if (!currentTrack) {
@@ -46,6 +54,12 @@ export function FullMusicPlayerScreen({ navigation }) {
   const progressPercent = `${Math.round(progress * 100)}%`;
   const repeatIconName = repeatMode === 'one' ? 'repeat-one' : 'repeat';
   const repeatActive = repeatMode !== 'off';
+  const providerBadge =
+    currentTrack.audioProvider === 'itunes'
+      ? 'iTunes · 30s Preview'
+      : currentTrack.audioProvider === 'audius'
+        ? 'Audius · Full Track'
+        : 'BeatCloud Catalog';
 
   const handleScrubberPress = (event) => {
     const locationX = event.nativeEvent?.locationX ?? 0;
@@ -102,18 +116,18 @@ export function FullMusicPlayerScreen({ navigation }) {
               ]}
               numberOfLines={1}
             >
-              Playing from Playlist
+              Playing From
             </Text>
             <Text
               style={[typography.bodySm, { color: colors.primaryText }]}
               numberOfLines={1}
             >
-              {sourceTitle}
+              {sourceTitle ?? 'Now Playing'}
             </Text>
           </View>
 
           <Pressable
-            onPress={() => navigation.navigate('Queue')}
+            onPress={() => setShowActionsModal(true)}
             accessibilityRole="button"
             accessibilityLabel="Track options"
             style={({ pressed }) => [
@@ -146,15 +160,25 @@ export function FullMusicPlayerScreen({ navigation }) {
               },
             ]}
           >
-            <Image
-              source={
-                typeof currentTrack.artworkUrl === 'string'
-                  ? { uri: currentTrack.artworkUrl }
-                  : currentTrack.artworkUrl
-              }
-              style={styles.artworkImage}
-              resizeMode="cover"
-            />
+            {currentTrack.artworkUrl ? (
+              <Image
+                source={
+                  typeof currentTrack.artworkUrl === 'string'
+                    ? { uri: currentTrack.artworkUrl }
+                    : currentTrack.artworkUrl
+                }
+                style={styles.artworkImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={[styles.artworkImage, styles.artworkPlaceholder]}>
+                <MaterialIcons
+                  name="music-note"
+                  size={72}
+                  color={colors.secondaryText}
+                />
+              </View>
+            )}
           </View>
 
           {/* Song Title, Artist & Favorite */}
@@ -163,6 +187,17 @@ export function FullMusicPlayerScreen({ navigation }) {
               <Text style={typography.headlineLgMobile} numberOfLines={1}>
                 {currentTrack.title}
               </Text>
+              {currentTrack.audioProvider === 'itunes' ? (
+                <Text
+                  style={[
+                    typography.labelSm,
+                    { color: colors.secondaryOrange },
+                  ]}
+                  accessibilityLabel="iTunes preview only"
+                >
+                  iTunes Preview
+                </Text>
+              ) : null}
               <Pressable
                 onPress={() =>
                   navigation.navigate('ArtistProfile', {
@@ -352,11 +387,15 @@ export function FullMusicPlayerScreen({ navigation }) {
                 pressed && { backgroundColor: colors.secondaryOrange },
               ]}
             >
-              <MaterialIcons
-                name={isPlaying ? 'pause' : 'play-arrow'}
-                size={34}
-                color={colors.onPrimary}
-              />
+              {isLoading ? (
+                <ActivityIndicator size="small" color={colors.onPrimary} />
+              ) : (
+                <MaterialIcons
+                  name={playbackError ? 'refresh' : isPlaying ? 'pause' : 'play-arrow'}
+                  size={34}
+                  color={colors.onPrimary}
+                />
+              )}
             </Pressable>
 
             <Pressable
@@ -393,17 +432,22 @@ export function FullMusicPlayerScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Bottom Shortcuts: Lyrics & Queue */}
+        {/* Bottom Shortcuts: Provider Source & Queue */}
         <View style={[styles.footer, { paddingTop: spacing.sm }]}>
           <Pressable
-            onPress={() => setShowLyrics((prev) => !prev)}
+            onPress={() =>
+              navigation.navigate('ArtistProfile', {
+                artistName: currentTrack.artist,
+                artistId: currentTrack.artistId ?? undefined,
+              })
+            }
             accessibilityRole="button"
-            accessibilityLabel="Toggle lyrics"
+            accessibilityLabel={`View artist ${currentTrack.artist}`}
             style={({ pressed }) => [
               styles.footerPill,
               {
                 backgroundColor: colors.elevatedSurface,
-                borderColor: showLyrics ? colors.primaryOrange : colors.border,
+                borderColor: colors.border,
                 borderRadius: radius.full,
                 gap: spacing.xs,
               },
@@ -411,16 +455,18 @@ export function FullMusicPlayerScreen({ navigation }) {
             ]}
           >
             <MaterialIcons
-              name="lyrics"
+              name="person"
               size={16}
               color={colors.primaryOrange}
             />
             <Text style={[typography.labelSm, { color: colors.primaryText }]}>
-              Lyrics
+              Artist
             </Text>
           </Pressable>
 
-          <Text style={typography.monoSm}>24-bit · 96kHz</Text>
+          <Text style={[typography.monoSm, { color: colors.secondaryText }]}>
+            {providerBadge}
+          </Text>
 
           <Pressable
             onPress={() => navigation.navigate('Queue')}
@@ -448,50 +494,100 @@ export function FullMusicPlayerScreen({ navigation }) {
           </Pressable>
         </View>
 
-        {/* Subtle Lyrics Preview Sheet */}
-        {showLyrics ? (
-          <View
-            style={[
-              styles.lyricsSheet,
-              {
-                backgroundColor: colors.elevatedSurface,
-                borderColor: colors.border,
-                borderRadius: radius.lg,
-                padding: spacing.lg,
-                left: spacing.lg,
-                right: spacing.lg,
-              },
-            ]}
+        {/* Track Options Modal */}
+        <Modal
+          visible={showActionsModal}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowActionsModal(false)}
+        >
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setShowActionsModal(false)}
           >
-            <View style={[styles.lyricsHeader, { marginBottom: spacing.sm }]}>
-              <Text
-                style={[
-                  typography.labelSm,
-                  styles.eyebrow,
-                  { color: colors.primaryOrange },
+            <View
+              style={[
+                styles.actionsSheet,
+                {
+                  backgroundColor: colors.elevatedSurface,
+                  borderColor: colors.border,
+                  borderRadius: radius.lg,
+                  padding: spacing.lg,
+                  gap: spacing.sm,
+                },
+              ]}
+            >
+              <Text style={typography.titleMd} numberOfLines={1}>
+                {currentTrack.title}
+              </Text>
+              <Text style={typography.bodySm} numberOfLines={1}>
+                {currentTrack.artist} · {providerBadge}
+              </Text>
+
+              <Pressable
+                onPress={() => {
+                  setShowActionsModal(false);
+                  void toggleFavorite(currentTrack);
+                }}
+                style={({ pressed }) => [
+                  styles.sheetRow,
+                  { paddingVertical: spacing.sm, gap: spacing.md },
+                  pressed && styles.pressed,
                 ]}
               >
-                Synced Lyrics
-              </Text>
+                <MaterialIcons
+                  name={isCurrentFavorite ? 'favorite' : 'favorite-border'}
+                  size={20}
+                  color={colors.primaryOrange}
+                />
+                <Text style={typography.body}>
+                  {isCurrentFavorite ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
+                </Text>
+              </Pressable>
+
               <Pressable
-                onPress={() => setShowLyrics(false)}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Close lyrics"
+                onPress={() => {
+                  setShowActionsModal(false);
+                  navigation.navigate('ArtistProfile', {
+                    artistName: currentTrack.artist,
+                    artistId: currentTrack.artistId ?? undefined,
+                  });
+                }}
+                style={({ pressed }) => [
+                  styles.sheetRow,
+                  { paddingVertical: spacing.sm, gap: spacing.md },
+                  pressed && styles.pressed,
+                ]}
               >
                 <MaterialIcons
-                  name="close"
-                  size={18}
-                  color={colors.secondaryText}
+                  name="person"
+                  size={20}
+                  color={colors.primaryText}
                 />
+                <Text style={typography.body}>View Artist</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setShowActionsModal(false);
+                  navigation.navigate('Queue');
+                }}
+                style={({ pressed }) => [
+                  styles.sheetRow,
+                  { paddingVertical: spacing.sm, gap: spacing.md },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <MaterialIcons
+                  name="queue-music"
+                  size={20}
+                  color={colors.primaryText}
+                />
+                <Text style={typography.body}>Open Queue</Text>
               </Pressable>
             </View>
-            <Text style={typography.body}>
-              City lights dissolve into the static / Holding onto frequencies in
-              orbit...
-            </Text>
-          </View>
-        ) : null}
+          </Pressable>
+        </Modal>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -541,6 +637,10 @@ const styles = StyleSheet.create({
   artworkImage: {
     width: '100%',
     height: '100%',
+  },
+  artworkPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   metaRow: {
     flexDirection: 'row',
@@ -633,15 +733,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  lyricsSheet: {
-    position: 'absolute',
-    bottom: 84,
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    justifyContent: 'flex-end',
+    padding: 16,
+  },
+  actionsSheet: {
     borderWidth: 1,
   },
-  lyricsHeader: {
+  sheetRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
   },
   pressed: {
     opacity: 0.8,
